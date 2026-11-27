@@ -51,8 +51,13 @@ const reconcileAvailabilityWithStock = (producto, local) => {
 /**
  * Factory: recibe los modelos ya instanciados (desde app.js).
  */
-module.exports = ({ Producto, Imagene, DisponibleTienda }) => {
+module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
   const sequelize = Producto.sequelize;
+  const productoIncludes = [
+    { model: Imagene, as: 'imagenes' },
+    { model: DisponibleTienda, as: 'disponibles_tienda' },
+    { model: Categoria, as: 'categorias', through: { attributes: [] } }
+  ];
 
   /* ==================================================================
    * GET /productos
@@ -213,10 +218,7 @@ module.exports = ({ Producto, Imagene, DisponibleTienda }) => {
       if (idsServicio.length > 0) {
         const locales = await Producto.findAll({
           where: { id_servicio_abacus: { [Op.in]: idsServicio } },
-          include: [
-            { model: Imagene,          as: 'imagenes' },
-            { model: DisponibleTienda, as: 'disponibles_tienda' }
-          ]
+          include: productoIncludes
         });
         for (const p of locales) {
           localesMap.set(Number(p.id_servicio_abacus), p.toJSON());
@@ -240,7 +242,6 @@ module.exports = ({ Producto, Imagene, DisponibleTienda }) => {
           !matchesText(producto.producto && producto.producto.sufijo, filters.codigo) &&
           !(Array.isArray(producto.codigos) && producto.codigos.some((codigo) =>
             codigo && matchesText(codigo.codigo_barras_ean, filters.codigo)))) return false;
-        if (filters.categoria && !matchesText(producto.categoria, filters.categoria)) return false;
         if (filters.esvendible !== null && producto.esvendible !== filters.esvendible) return false;
 
         const tiendas = Array.isArray(producto.tiendas_servicio)
@@ -266,11 +267,17 @@ module.exports = ({ Producto, Imagene, DisponibleTienda }) => {
         }
 
         const local = producto.local;
-        if (filters.estado || filters.descripcion) {
+        if (filters.estado || filters.descripcion || filters.categoria) {
           if (!local) return false;
+          const categorias = Array.isArray(local.categorias) ? local.categorias : [];
           const disponiblesTienda = Array.isArray(local.disponibles_tienda)
             ? local.disponibles_tienda
             : [];
+          if (filters.categoria &&
+            !categorias.some((categoria) =>
+              categoria && matchesText(categoria.nombre, filters.categoria))) {
+            return false;
+          }
           if (filters.estado &&
             !disponiblesTienda.some((disponible) =>
               disponible && disponible.estado === filters.estado)) {
@@ -379,10 +386,7 @@ module.exports = ({ Producto, Imagene, DisponibleTienda }) => {
 
       const productoLocal = await Producto.findOne({
         where: { id_servicio_abacus: idServicio },
-        include: [
-          { model: Imagene, as: 'imagenes' },
-          { model: DisponibleTienda, as: 'disponibles_tienda' }
-        ]
+        include: productoIncludes
       });
 
       return res.status(200).json({
@@ -433,7 +437,7 @@ module.exports = ({ Producto, Imagene, DisponibleTienda }) => {
     }
 
     const body = req.body || {};
-    const { main_image, descripcion, imagenes, disponibles_tienda } = body;
+    const { main_image, descripcion, imagenes, disponibles_tienda, categorias } = body;
 
     if (main_image !== undefined && main_image !== null && typeof main_image !== 'string') {
       errors.push('main_image debe ser una cadena (base64 o URL), o null');
@@ -470,6 +474,22 @@ module.exports = ({ Producto, Imagene, DisponibleTienda }) => {
           }
           if (it.en_oferta !== undefined && typeof it.en_oferta !== 'boolean') {
             errors.push(`disponibles_tienda[${i}].en_oferta debe ser booleano`);
+          }
+        });
+      }
+    }
+    let categoriaIds = null;
+    if (categorias !== undefined && categorias !== null) {
+      if (!Array.isArray(categorias)) {
+        errors.push('categorias debe ser un arreglo de IDs de categoría');
+      } else {
+        categoriaIds = [];
+        categorias.forEach((id, i) => {
+          const parsedId = parsePositiveInteger(id);
+          if (!parsedId) {
+            errors.push(`categorias[${i}] debe ser un entero positivo`);
+          } else if (!categoriaIds.includes(parsedId)) {
+            categoriaIds.push(parsedId);
           }
         });
       }
@@ -587,20 +607,29 @@ module.exports = ({ Producto, Imagene, DisponibleTienda }) => {
         }
       }
 
-      /* 2.7) Commit */
+      /* 2.7) Reemplazar categorías si se enviaron */
+      if (categoriaIds !== null) {
+        const categoriasEncontradas = await Categoria.findAll({
+          where: { id_categoria: { [Op.in]: categoriaIds } },
+          transaction
+        });
+        if (categoriasEncontradas.length !== categoriaIds.length) {
+          throw Object.assign(new Error('Una o más categorías no existen'), { status: 400 });
+        }
+        await producto.setCategorias(categoriasEncontradas, { transaction });
+      }
+
+      /* 2.8) Commit */
       await transaction.commit();
 
-      /* 2.8) A partir de aquí SÍ podemos borrar ficheros viejos */
+      /* 2.9) A partir de aquí SÍ podemos borrar ficheros viejos */
       for (const url of filesToDeleteOnSuccess) {
         try { deleteImageByUrl(url); } catch (_) { /* ignore */ }
       }
 
-      /* 2.9) Estado final */
+      /* 2.10) Estado final */
       const finalProducto = await Producto.findByPk(producto.id_producto, {
-        include: [
-          { model: Imagene,          as: 'imagenes' },
-          { model: DisponibleTienda, as: 'disponibles_tienda' }
-        ]
+        include: productoIncludes
       });
 
       return res.status(isCreate ? 201 : 200).json({

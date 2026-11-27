@@ -9,14 +9,17 @@ const authenticate = require('../helpers/authenticate');
  *     summary: Listado paginado de productos (proxy Abacus + datos locales)
  *     description: >
  *       Consulta el catálogo de Abacus sin filtros, reúne sus páginas y aplica
- *       localmente los filtros recibidos. `nombre`, `codigo` y `categoria`
- *       buscan coincidencias parciales sin distinguir mayúsculas; `id_tienda`
- *       y los límites de cantidad se aplican sobre la misma tienda.
+ *       localmente los filtros recibidos. `nombre` y `codigo` buscan
+ *       coincidencias parciales sin distinguir mayúsculas. `categoria` busca
+ *       por coincidencia parcial en el nombre de las categorías locales
+ *       asociadas al producto. `id_tienda` y los límites de cantidad se
+ *       aplican sobre la misma tienda.
  *       `estado` y `descripcion` filtran los datos locales de este servicio.
  *       El estado `Disponible` se devuelve como `Agotado` cuando la tienda
  *       correspondiente no tiene cantidad positiva en Abacus.
  *       Al final pagina el resultado con `page` y `limit`. Cada producto
- *       incluye el campo `local` cuando existen datos locales. La paginación
+ *       incluye el campo `local` cuando existen datos locales. Ese campo
+ *       contiene la lista `categorias` cuando hay datos locales. La paginación
  *       devuelta contiene `currentPage`, `limit`, `totalPages` y `totalItems`.
  *     tags: [Productos]
  *     parameters:
@@ -34,6 +37,7 @@ const authenticate = require('../helpers/authenticate');
  *         schema: { type: string }
  *       - in: query
  *         name: categoria
+ description: Filtro local parcial, sin distinguir mayúsculas, por nombre de categoría.
  *         schema: { type: string }
  *       - in: query
  *         name: esvendible
@@ -78,7 +82,8 @@ const authenticate = require('../helpers/authenticate');
  *     summary: Obtiene un producto por ID (Abacus + datos locales)
  *     description: >
  *       Consulta el producto en Abacus y agrega el campo `local` con los datos
- *       de este servicio (imágenes y disponibilidad por tienda), cuando existan.
+ *       de este servicio (imágenes, disponibilidad por tienda y categorías),
+ *       cuando existan.
  *       El estado `Disponible` se ajusta a `Agotado` si Abacus no reporta
  *       cantidad positiva para esa tienda.
  *     tags: [Productos]
@@ -115,6 +120,8 @@ const authenticate = require('../helpers/authenticate');
  *       - `imagenes` reemplaza por completo la galería si se envía (array).
  *         `[]` limpia la galería.
  *       - `disponibles_tienda` reemplaza por completo la lista si se envía.
+ *       - `categorias` reemplaza por completo la lista asociada si se envía
+ *         (arreglo de IDs de categorías; `[]` elimina todas las asociaciones).
  *     tags: [Productos]
  *     security:
  *       - bearerAuth: []
@@ -154,6 +161,10 @@ const authenticate = require('../helpers/authenticate');
  *                       type: string
  *                       enum: [Disponible, Agotado, No Visible]
  *                     en_oferta: { type: boolean }
+ *               categorias:
+ *                 type: array
+ *                 description: Reemplaza la lista completa de categorías asociadas.
+ *                 items: { type: integer, minimum: 1 }
  *     responses:
  *       200:
  *         description: Producto local actualizado

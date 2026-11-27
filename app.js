@@ -20,11 +20,14 @@ const sequelize = require('./helpers/database');
 const Producto         = require('./models/producto')(sequelize, DataTypes);
 const Imagene          = require('./models/imagene')(sequelize, DataTypes);
 const DisponibleTienda = require('./models/disponible_tienda')(sequelize, DataTypes);
+const Categoria        = require('./models/categoria')(sequelize, DataTypes);
+const ProductoCategoria = require('./models/producto_categoria')(sequelize, DataTypes);
 
 /* --------------------------------------------------------------------------
  * 3) Asociaciones
  *    Producto  1 ─── N Imagene
  *    Producto  1 ─── N DisponibleTienda
+ *    Producto  N ─── M Categoria
  * ------------------------------------------------------------------------ */
 Producto.hasMany(Imagene, {
   foreignKey: 'id_producto',
@@ -46,6 +49,23 @@ Producto.hasMany(DisponibleTienda, {
 DisponibleTienda.belongsTo(Producto, {
   foreignKey: 'id_producto',
   as: 'producto'
+});
+
+Producto.belongsToMany(Categoria, {
+  through: ProductoCategoria,
+  foreignKey: 'id_producto',
+  otherKey: 'id_categoria',
+  as: 'categorias',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE'
+});
+Categoria.belongsToMany(Producto, {
+  through: ProductoCategoria,
+  foreignKey: 'id_categoria',
+  otherKey: 'id_producto',
+  as: 'productos',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE'
 });
 
 /* --------------------------------------------------------------------------
@@ -150,8 +170,13 @@ app.use(
   require('./routes/productoRoutes')({
     Producto,
     Imagene,
-    DisponibleTienda
+    DisponibleTienda,
+    Categoria
   })
+);
+app.use(
+  '/categorias',
+  require('./routes/categoriaRoutes')({ Categoria })
 );
 /* --------------------------------------------------------------------------
  * 10) 404
@@ -202,7 +227,7 @@ async function start() {
       console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
       console.log(`📘 Swagger disponible en http://localhost:${PORT}/api-docs`);
       console.log(`🌍 Entorno: ${process.env.ENVIRONMENT}`);
-      console.log(`📦 Modelos cargados: Producto, Imagene, DisponibleTienda`);
+      console.log(`📦 Modelos cargados: Producto, Imagene, DisponibleTienda, Categoria`);
     });
   } catch (err) {
     console.error('❌ No se pudo iniciar el servidor:', err);
@@ -224,4 +249,5 @@ module.exports = app;
 module.exports.Producto         = Producto;
 module.exports.Imagene          = Imagene;
 module.exports.DisponibleTienda = DisponibleTienda;
+module.exports.Categoria        = Categoria;
 module.exports.sequelize        = sequelize;
