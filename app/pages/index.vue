@@ -42,20 +42,28 @@
     <div v-if="loading" class="flex flex-wrap justify-center gap-2 md:gap-4 mb-10 relative z-20" aria-hidden="true">
       <div v-for="item in 5" :key="item" class="h-9 w-20 animate-pulse rounded-full bg-gray-800"></div>
     </div>
-    <div v-else class="flex flex-wrap justify-center gap-2 md:gap-4 mb-10 relative z-20">
-      <button 
-        v-for="cat in categorias"
-        :key="cat.key ?? 'todos'"
-        @click="categoriaActiva = cat.key"
-        :class="[
-          'px-4 py-1.5 md:px-6 md:py-2 rounded-full border text-sm md:text-base transition-all font-medium',
-          categoriaActiva === cat.key
-            ? 'bg-green-500 border-green-500 text-gray-950 shadow-[0_0_15px_rgba(74,222,128,0.3)]' 
-            : 'border-gray-700 text-gray-400 hover:border-green-500 hover:text-green-400 bg-gray-800/50'
-        ]"
-      >
-        {{ cat.label }}
-      </button>
+    <div v-else class="mb-10 relative z-20">
+      <div class="flex flex-wrap justify-center gap-2 md:gap-4">
+        <button
+          v-for="cat in categorias"
+          :key="cat.key ?? 'todos'"
+          @click="categoriaActiva = cat.key"
+          :class="[
+            'px-4 py-1.5 md:px-6 md:py-2 rounded-full border text-sm md:text-base transition-all font-medium',
+            categoriaActiva === cat.key
+              ? 'bg-green-500 border-green-500 text-gray-950 shadow-[0_0_15px_rgba(74,222,128,0.3)]'
+              : 'border-gray-700 text-gray-400 hover:border-green-500 hover:text-green-400 bg-gray-800/50'
+          ]"
+        >
+          {{ cat.label }}
+        </button>
+      </div>
+      <p v-if="categoryErrorMsg" class="mt-3 text-center text-sm text-red-300" role="alert">
+        {{ categoryErrorMsg }}
+        <button type="button" class="ml-2 underline hover:text-white" @click="loadCategories">
+          Reintentar
+        </button>
+      </p>
     </div>
 
     <!-- Grid de Productos (2 columnas en móvil) -->
@@ -127,14 +135,20 @@
           </span>
 
           <!-- Etiqueta de categoría -->
-          <span class="absolute top-2 right-2 md:top-4 md:right-4 bg-gray-950/80 backdrop-blur-sm text-[10px] md:text-xs font-bold px-2 py-1 md:px-3 rounded-full border border-gray-700 text-gray-300 z-10">
-            {{ producto.categoria }}
-          </span>
+          <div class="absolute top-2 right-2 z-10 flex max-w-[70%] flex-wrap justify-end gap-1 md:top-4 md:right-4">
+            <span
+              v-for="category in producto.categorias"
+              :key="category"
+              class="rounded-full border border-gray-700 bg-gray-950/80 px-2 py-1 text-[10px] font-bold text-gray-300 backdrop-blur-sm md:px-3 md:text-xs"
+            >
+              {{ category }}
+            </span>
+          </div>
         </div>
 
         <!-- Contenido -->
         <div class="p-3 md:p-6 flex flex-col flex-grow">
-          <h3 class="text-sm md:text-xl font-bold text-white mb-1 md:mb-2 group-hover:text-green-400 transition-colors line-clamp-2 md:line-clamp-1">{{ producto.nombre }}</h3>
+          <h3 class="min-h-[2.5rem] text-xs md:min-h-[3.5rem] md:text-lg font-bold leading-snug text-white mb-1 md:mb-2 group-hover:text-green-400 transition-colors line-clamp-2 break-words">{{ producto.nombre }}</h3>
           
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center mt-auto pt-3 md:pt-4 border-t border-gray-800 gap-2">
             <!-- Precios: USD y CUP -->
@@ -186,9 +200,15 @@
               <h2 id="product-details-title" class="text-xl font-bold text-white md:text-2xl">
                 {{ selectedProduct.nombre }}
               </h2>
-              <span class="mt-2 inline-flex rounded-full border border-gray-700 bg-gray-950/80 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gray-300">
-                {{ selectedProduct.categoria }}
-              </span>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <span
+                  v-for="category in selectedProduct.categorias"
+                  :key="category"
+                  class="inline-flex rounded-full border border-gray-700 bg-gray-950/80 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gray-300"
+                >
+                  {{ category }}
+                </span>
+              </div>
             </div>
             <button
               type="button"
@@ -280,8 +300,10 @@ useHead({
 const config = useRuntimeConfig()
 const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
 const productosData = ref([])
+const categoryOptions = ref([])
 const loading = ref(true)
 const errorMsg = ref('')
+const categoryErrorMsg = ref('')
 const loadedImageIds = ref(new Set())
 const imageErrorIds = ref(new Set())
 const selectedProduct = ref(null)
@@ -320,18 +342,50 @@ const mapProduct = (product) => {
     ? product.local.disponibles_tienda
     : []
   const gallery = Array.isArray(product.local?.imagenes) ? product.local.imagenes : []
-  const category = String(product.categoria?.nombre || product.categoria || '').trim() || 'Sin categoría'
+  const productCategories = Array.isArray(product.categorias)
+    ? product.categorias
+    : Array.isArray(product.local?.categorias)
+      ? product.local.categorias
+      : []
+  const categoryNames = productCategories
+    .map((category) => String(typeof category === 'string' ? category : category?.nombre || '').trim())
+    .filter(Boolean)
+  const legacyCategory = String(product.categoria?.nombre || product.categoria || '').trim()
+  const categories = categoryNames.length ? categoryNames : [legacyCategory || 'Sin categoría']
 
   return {
     id: product.id_servicio ?? product.id,
     nombre: product.nombre || '',
-    categoria: String(category),
+    categoria: categories[0],
+    categorias: categories,
     oferta: Boolean(product.oferta || availability.some((item) => item.en_oferta)),
     descripcion: product.local?.descripcion || product.descripcion || '',
     precioUSD: product.precioUSD || formatPrice(product.precio_usd ?? storeWithPrice.precio_usd, 'USD'),
     precioCUP: product.precioCUP || formatPrice(product.precio_cup ?? storeWithPrice.precio_cup, 'CUP'),
     imagen: getImageUrl(product.local?.main_image || product.main_image || gallery[0]),
     galeria: gallery.map(getImageUrl).filter(Boolean)
+  }
+}
+
+const loadCategories = async () => {
+  categoryErrorMsg.value = ''
+
+  try {
+    const response = await $fetch(`${apiBaseUrl}/categorias`)
+    const categoryList = Array.isArray(response) ? response : response?.data
+    if (!Array.isArray(categoryList)) {
+      throw new Error('La respuesta de categorías no tiene el formato esperado.')
+    }
+    categoryOptions.value = categoryList.filter((category) => (
+      typeof category?.nombre === 'string' && category.nombre.trim()
+    ))
+  } catch (error) {
+    console.error('Error cargando las categorías del catálogo:', error)
+    categoryErrorMsg.value =
+      error?.data?.message ||
+      error?.message ||
+      'No se pudieron cargar las categorías.'
+    categoryOptions.value = []
   }
 }
 
@@ -366,7 +420,10 @@ const markImageLoaded = (productId, hasError = false) => {
   if (hasError) imageErrorIds.value = new Set(imageErrorIds.value).add(productId)
 }
 
-onMounted(loadProducts)
+onMounted(() => {
+  loadProducts()
+  loadCategories()
+})
 
 const productDetailImages = computed(() => {
   if (!selectedProduct.value) return []
@@ -397,17 +454,14 @@ onUnmounted(() => {
   document.body.style.overflow = previousBodyOverflow
 })
 
-// Generar categorías únicas ignorando mayúsculas, tildes y espacios.
+// Las opciones visibles provienen de la API; los productos solo se usan para filtrar.
 const categorias = computed(() => {
-  const uniqueCategories = new Map()
-  for (const product of productosData.value) {
-    const category = product.categoria.trim()
-    const key = normalizeCategory(category)
-    if (category && !uniqueCategories.has(key)) uniqueCategories.set(key, category)
-  }
   return [
     { label: 'Todos', key: null },
-    ...Array.from(uniqueCategories, ([key, label]) => ({ label, key }))
+    ...categoryOptions.value.map((category) => ({
+      label: category.nombre.trim(),
+      key: normalizeCategory(category.nombre)
+    }))
   ]
 })
 
@@ -421,7 +475,7 @@ const productosFiltrados = computed(() => {
   return productosData.value.filter(producto => {
     // 1. Filtro por categoría (si no es 'Todos', debe coincidir)
     const cumpleCategoria = categoriaActiva.value === null ||
-      normalizeCategory(producto.categoria) === categoriaActiva.value
+      producto.categorias.some((category) => normalizeCategory(category) === categoriaActiva.value)
 
     // 2. Filtro por búsqueda (si hay texto, debe incluirse en el nombre)
     const cumpleBusqueda = !filtroActivo.value || 

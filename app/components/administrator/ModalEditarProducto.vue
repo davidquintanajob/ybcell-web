@@ -206,6 +206,74 @@
             />
           </section>
 
+          <section class="space-y-3">
+            <div>
+              <h3 class="font-semibold text-white">Categorías</h3>
+              <p class="mt-1 text-xs text-gray-500">Selecciona una o varias categorías para este producto.</p>
+            </div>
+            <div v-if="categories.length" class="space-y-3">
+              <div class="relative">
+                <input
+                  v-model="categorySearch"
+                  type="search"
+                  role="combobox"
+                  aria-label="Buscar categorías"
+                  aria-controls="product-category-options"
+                  :aria-expanded="categoryDropdownOpen"
+                  aria-autocomplete="list"
+                  placeholder="Buscar y agregar categorías..."
+                  class="w-full rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
+                  :disabled="saving"
+                  @focus="categoryDropdownOpen = true"
+                  @input="categoryDropdownOpen = true"
+                  @keydown.esc="categoryDropdownOpen = false"
+                />
+                <div
+                  v-if="categoryDropdownOpen"
+                  id="product-category-options"
+                  class="mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-gray-700 bg-gray-900 p-1 shadow-xl"
+                  role="listbox"
+                  aria-label="Categorías disponibles"
+                >
+                  <button
+                    v-for="category in filteredCategories"
+                    :key="getCategoryId(category)"
+                    type="button"
+                    class="w-full rounded-lg px-3 py-2 text-left text-sm text-gray-200 hover:bg-gray-800 focus:bg-gray-800 focus:outline-none"
+                    role="option"
+                    :aria-selected="false"
+                    @mousedown.prevent
+                    @click="addCategory(category)"
+                  >
+                    {{ category.nombre }}
+                  </button>
+                  <p v-if="!filteredCategories.length" class="px-3 py-2 text-sm text-gray-500">
+                    No hay más categorías que coincidan.
+                  </p>
+                </div>
+              </div>
+              <div v-if="selectedCategories.length" class="flex flex-wrap gap-2">
+                <span
+                  v-for="category in selectedCategories"
+                  :key="getCategoryId(category)"
+                  class="inline-flex items-center gap-2 rounded-full border border-green-500/30 bg-green-500/10 px-3 py-1 text-sm text-green-300"
+                >
+                  {{ category.nombre }}
+                  <button
+                    type="button"
+                    class="rounded-full text-green-200 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+                    :aria-label="`Quitar categoría ${category.nombre}`"
+                    :disabled="saving"
+                    @click="removeCategory(category)"
+                  >
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </span>
+              </div>
+            </div>
+            <p v-else class="text-sm text-gray-500">No hay categorías disponibles. Puedes agregarlas desde la sección Categorías.</p>
+          </section>
+
           <section class="space-y-4">
             <div>
               <h3 class="font-semibold text-white">Imagen principal</h3>
@@ -457,7 +525,7 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { mergeAttributes, Node } from '@tiptap/core'
 import { EditorContent, useEditor, VueNodeViewRenderer } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
@@ -477,6 +545,7 @@ import {
 
 const props = defineProps({
   product: { type: Object, required: true },
+  categories: { type: Array, default: () => [] },
   apiBaseUrl: { type: String, required: true },
   token: { type: String, default: '' }
 })
@@ -490,6 +559,9 @@ const mainImagePreview = ref('')
 const mainImageBase64 = ref('')
 const existingGallery = ref([])
 const selectedImages = ref([])
+const selectedCategoryIds = ref([])
+const categorySearch = ref('')
+const categoryDropdownOpen = ref(false)
 const storeSettings = ref([])
 const availabilityHelpOpen = ref(false)
 const availabilityStates = [
@@ -564,6 +636,39 @@ const getImageUrl = (imageUrl) => {
   return new URL(imageUrl, `${props.apiBaseUrl.replace(/\/+$/, '')}/`).toString()
 }
 
+const getCategoryId = (category) => {
+  const id = category?.id_categoria ?? category?.id
+  if (id === null || id === undefined || id === '') return null
+  const numericId = Number(id)
+  return Number.isFinite(numericId) ? numericId : id
+}
+
+const selectedCategories = computed(() => props.categories.filter((category) => (
+  selectedCategoryIds.value.some((id) => String(id) === String(getCategoryId(category)))
+)))
+
+const filteredCategories = computed(() => {
+  const search = categorySearch.value.trim().toLocaleLowerCase()
+  return props.categories.filter((category) => (
+    !selectedCategoryIds.value.some((id) => String(id) === String(getCategoryId(category))) &&
+    String(category.nombre || '').toLocaleLowerCase().includes(search)
+  ))
+})
+
+const addCategory = (category) => {
+  const id = getCategoryId(category)
+  if (id === null || selectedCategoryIds.value.some((selectedId) => String(selectedId) === String(id))) return
+  selectedCategoryIds.value = [...selectedCategoryIds.value, id]
+  categorySearch.value = ''
+}
+
+const removeCategory = (category) => {
+  const id = getCategoryId(category)
+  selectedCategoryIds.value = selectedCategoryIds.value.filter(
+    (selectedId) => String(selectedId) !== String(id)
+  )
+}
+
 const formatQuantity = (value) => {
   if (value === null || value === undefined || value === '') return '—'
   const quantity = Number(value)
@@ -600,12 +705,22 @@ const initializeForm = (product) => {
   const productStores = Array.isArray(product.tiendas_servicio)
     ? product.tiendas_servicio
     : []
+  const productCategories = Array.isArray(product.categorias)
+    ? product.categorias
+    : Array.isArray(local.categorias)
+      ? local.categorias
+      : []
 
   description.value = local.descripcion || ''
   loadDescription()
   mainImagePreview.value = getImageUrl(local.main_image)
   mainImageBase64.value = ''
   selectedImages.value = []
+  selectedCategoryIds.value = productCategories
+    .map(getCategoryId)
+    .filter((id) => id !== null)
+  categorySearch.value = ''
+  categoryDropdownOpen.value = false
   existingGallery.value = (Array.isArray(local.imagenes) ? local.imagenes : [])
     .filter((image) => image?.imagen)
     .map((image, index) => ({
@@ -814,7 +929,8 @@ const saveProduct = async () => {
         id_servicio_tienda: store.id_servicio_tienda,
         estado: store.estado,
         en_oferta: store.en_oferta
-      }))
+      })),
+      categorias: selectedCategoryIds.value
     }
 
     if (mainImageBase64.value) {

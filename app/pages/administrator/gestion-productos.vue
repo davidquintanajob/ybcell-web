@@ -13,6 +13,89 @@
         </p>
       </div>
 
+      <!-- Gestión de categorías -->
+      <section class="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Categorías</h2>
+            <p class="mt-1 text-sm text-gray-400">Crea y administra las categorías disponibles para los productos.</p>
+          </div>
+          <form class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row" @submit.prevent="saveCategory">
+            <input
+              v-model="categoryName"
+              type="text"
+              required
+              placeholder="Nombre de la categoría"
+              aria-label="Nombre de la categoría"
+              class="min-w-0 flex-1 rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-white placeholder-gray-600 focus:border-green-500 focus:outline-none sm:min-w-64"
+              :disabled="categorySaving"
+            />
+            <button
+              type="submit"
+              class="rounded-xl bg-green-500 px-5 py-3 font-bold text-gray-950 transition-colors hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-50"
+              :disabled="categorySaving || !categoryName.trim()"
+            >
+              {{ categorySaving ? 'Guardando...' : (editingCategoryId === null ? 'Agregar' : 'Guardar') }}
+            </button>
+            <button
+              v-if="editingCategoryId !== null"
+              type="button"
+              class="rounded-xl bg-gray-800 px-5 py-3 font-semibold text-white hover:bg-gray-700 disabled:opacity-50"
+              :disabled="categorySaving"
+              @click="cancelCategoryEdit"
+            >
+              Cancelar
+            </button>
+          </form>
+        </div>
+
+        <div
+          v-if="categoryErrorMsg"
+          class="mb-4 rounded-xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300"
+          role="alert"
+        >
+          {{ categoryErrorMsg }}
+        </div>
+
+        <div v-if="categoriesLoading" class="text-sm text-gray-400" role="status">
+          Cargando categorías...
+        </div>
+        <div v-else-if="categorias.length" class="flex flex-wrap gap-2">
+          <div
+            v-for="category in categorias"
+            :key="getCategoryId(category)"
+            class="inline-flex items-center gap-2 rounded-xl border border-gray-700 bg-gray-950 px-3 py-2"
+          >
+            <span class="text-sm text-gray-200">{{ category.nombre }}</span>
+            <button
+              type="button"
+              class="rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-green-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+              :aria-label="`Editar categoría ${category.nombre}`"
+              title="Editar categoría"
+              :disabled="categorySaving"
+              @click="editCategory(category)"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16.862 4.487 1.687-1.687a2.121 2.121 0 0 1 3 3l-1.687 1.687m-3-3L8.25 13.1a4 4 0 0 0-1.06 1.7L6 18l3.2-.8a4 4 0 0 0 1.7-1.06l8.612-8.613m-3-3 3 3" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="rounded-lg p-1 text-gray-400 hover:bg-red-500/10 hover:text-red-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              :aria-label="`Eliminar categoría ${category.nombre}`"
+              title="Eliminar categoría"
+              :disabled="categorySaving"
+              @click="deleteCategory(category)"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12m-10 0 .7 12h6.6L16 7m-6-3h4l1 3H9l1-3Zm1 7v5m4-5v5" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p v-else class="text-sm text-gray-500">Aún no hay categorías registradas.</p>
+      </section>
+
       <!-- Filtros -->
       <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6 shadow-[0_0_40px_rgba(74,222,128,0.05)]">
         <div class="flex items-center justify-between gap-4 mb-4">
@@ -233,8 +316,12 @@
                 <h3 class="text-base md:text-lg font-bold text-white">
                   {{ p.nombre }}
                 </h3>
-                <span class="text-xs font-semibold text-green-400 bg-green-500/10 border border-green-500/30 px-2 py-0.5 rounded-lg">
-                  {{ p.categoria || 'Sin categoría' }}
+                <span
+                  v-for="category in getProductCategories(p)"
+                  :key="category.key"
+                  class="text-xs font-semibold text-green-400 bg-green-500/10 border border-green-500/30 px-2 py-0.5 rounded-lg"
+                >
+                  {{ category.nombre }}
                 </span>
                 <span
                   class="inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-lg border"
@@ -394,6 +481,7 @@
         v-if="selectedProduct"
         :key="selectedProduct.id_servicio"
         :product="selectedProduct"
+        :categories="categorias"
         :api-base-url="apiBaseUrl"
         :token="getToken() || ''"
         @close="selectedProduct = null"
@@ -420,10 +508,16 @@ const loading = ref(false)
 const errorMsg = ref('')
 const productos = ref([])
 const tiendas = ref([])
+const categorias = ref([])
 const pagination = ref(null)
 const expandedProductIds = ref([])
 const selectedProduct = ref(null)
 const additionalFiltersVisible = ref(false)
+const categoriesLoading = ref(false)
+const categorySaving = ref(false)
+const categoryErrorMsg = ref('')
+const categoryName = ref('')
+const editingCategoryId = ref(null)
 
 const filters = reactive({
   nombre: '',
@@ -439,6 +533,31 @@ const limit = 10
 
 const openProductEditor = (producto) => {
   selectedProduct.value = producto
+}
+
+const getCategoryId = (category) => category?.id_categoria ?? category?.id
+
+const getProductCategories = (product) => {
+  const productCategories = Array.isArray(product.categorias)
+    ? product.categorias
+    : Array.isArray(product.local?.categorias)
+      ? product.local.categorias
+      : []
+
+  const categories = productCategories
+    .map((category, index) => {
+      const name = typeof category === 'string' ? category : category?.nombre
+      if (!name) return null
+      return {
+        key: `${getCategoryId(category) ?? name}-${index}`,
+        nombre: name
+      }
+    })
+    .filter(Boolean)
+
+  if (categories.length) return categories
+  const legacyCategory = product.categoria?.nombre || product.categoria
+  return legacyCategory ? [{ key: `legacy-${legacyCategory}`, nombre: legacyCategory }] : []
 }
 
 const handleProductSaved = async () => {
@@ -471,6 +590,100 @@ const getToken = () => {
 const authHeaders = () => {
   const token = getToken()
   return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+const loadCategories = async () => {
+  categoriesLoading.value = true
+  categoryErrorMsg.value = ''
+
+  try {
+    const response = await $fetch(`${apiBaseUrl}/categorias`, { headers: authHeaders() })
+    const categoryList = Array.isArray(response) ? response : response?.data
+    if (!Array.isArray(categoryList)) {
+      throw new Error('La respuesta de categorías no tiene el formato esperado.')
+    }
+    categorias.value = categoryList
+  } catch (error) {
+    if (await handleAuthError(error)) return
+    console.error('Error cargando categorías:', error)
+    categoryErrorMsg.value =
+      error?.data?.message ||
+      error?.message ||
+      'No se pudieron cargar las categorías.'
+  } finally {
+    categoriesLoading.value = false
+  }
+}
+
+const saveCategory = async () => {
+  const name = categoryName.value.trim()
+  if (!name) return
+
+  categorySaving.value = true
+  categoryErrorMsg.value = ''
+  try {
+    const isEditing = editingCategoryId.value !== null
+    await $fetch(
+      isEditing
+        ? `${apiBaseUrl}/categorias/${encodeURIComponent(editingCategoryId.value)}`
+        : `${apiBaseUrl}/categorias`,
+      {
+        method: isEditing ? 'PUT' : 'POST',
+        headers: authHeaders(),
+        body: { nombre: name }
+      }
+    )
+    categoryName.value = ''
+    editingCategoryId.value = null
+    await loadCategories()
+  } catch (error) {
+    if (await handleAuthError(error)) return
+    console.error('Error guardando categoría:', error)
+    categoryErrorMsg.value =
+      error?.data?.message ||
+      error?.message ||
+      'No se pudo guardar la categoría.'
+  } finally {
+    categorySaving.value = false
+  }
+}
+
+const editCategory = (category) => {
+  editingCategoryId.value = getCategoryId(category)
+  categoryName.value = category.nombre
+  categoryErrorMsg.value = ''
+}
+
+const cancelCategoryEdit = () => {
+  editingCategoryId.value = null
+  categoryName.value = ''
+  categoryErrorMsg.value = ''
+}
+
+const deleteCategory = async (category) => {
+  if (!window.confirm(`¿Eliminar la categoría "${category.nombre}"?`)) return
+
+  categorySaving.value = true
+  categoryErrorMsg.value = ''
+  try {
+    await $fetch(
+      `${apiBaseUrl}/categorias/${encodeURIComponent(getCategoryId(category))}`,
+      { method: 'DELETE', headers: authHeaders() }
+    )
+    if (String(editingCategoryId.value) === String(getCategoryId(category))) {
+      cancelCategoryEdit()
+    }
+    await loadCategories()
+  } catch (error) {
+    if (await handleAuthError(error)) return
+    console.error('Error eliminando categoría:', error)
+    categoryErrorMsg.value =
+      error?.data?.message ||
+      error?.message ||
+      'No se pudo eliminar la categoría.'
+  } finally {
+    categorySaving.value = false
+  }
 }
 
 const redirectToLogin = async () => {
@@ -660,6 +873,7 @@ onMounted(async () => {
     await redirectToLogin()
     return
   }
+  await loadCategories()
   await loadTiendas()
   await loadProductos(1)
 })
