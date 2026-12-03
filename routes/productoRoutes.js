@@ -37,7 +37,9 @@ const authenticate = require('../helpers/authenticate');
  *         schema: { type: string }
  *       - in: query
  *         name: categoria
- description: Filtro local parcial, sin distinguir mayúsculas, por nombre de categoría.
+ *         description: >
+ *           Filtro local parcial, sin distinguir mayúsculas, por nombre de categoría.
+ *           También incluye productos asignados a sus subcategorías, a cualquier profundidad.
  *         schema: { type: string }
  *       - in: query
  *         name: esvendible

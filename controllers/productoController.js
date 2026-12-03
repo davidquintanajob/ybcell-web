@@ -235,6 +235,42 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
 
       const matchesText = (value, term) =>
         typeof value === 'string' && value.toLowerCase().includes(term.toLowerCase());
+      const matchingCategoryIds = new Set();
+      if (filters.categoria) {
+        const categoryTree = await Categoria.findAll({
+          attributes: ['id_categoria', 'nombre'],
+          include: [{
+            model: Categoria,
+            as: 'subcategorias',
+            attributes: ['id_categoria'],
+            through: { attributes: [] }
+          }]
+        });
+        const categoryById = new Map(categoryTree.map((categoria) => [
+          Number(categoria.id_categoria),
+          {
+            nombre: categoria.nombre,
+            subcategorias: (categoria.subcategorias || []).map((subcategoria) =>
+              Number(subcategoria.id_categoria))
+          }
+        ]));
+        const pending = [];
+        for (const [id, categoria] of categoryById) {
+          if (matchesText(categoria.nombre, filters.categoria)) {
+            matchingCategoryIds.add(id);
+            pending.push(id);
+          }
+        }
+
+        while (pending.length > 0) {
+          const id = pending.pop();
+          for (const subcategoriaId of categoryById.get(id).subcategorias) {
+            if (matchingCategoryIds.has(subcategoriaId)) continue;
+            matchingCategoryIds.add(subcategoriaId);
+            pending.push(subcategoriaId);
+          }
+        }
+      }
 
       data = data.filter((producto) => {
         if (filters.nombre && !matchesText(producto.nombre, filters.nombre)) return false;
@@ -275,7 +311,7 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
             : [];
           if (filters.categoria &&
             !categorias.some((categoria) =>
-              categoria && matchesText(categoria.nombre, filters.categoria))) {
+              categoria && matchingCategoryIds.has(Number(categoria.id_categoria)))) {
             return false;
           }
           if (filters.estado &&

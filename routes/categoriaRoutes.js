@@ -21,11 +21,19 @@ const express = require('express');
  *             required: [nombre]
  *             properties:
  *               nombre: { type: string }
+ *               subcategorias:
+ *                 type: array
+ *                 description: IDs de categorías hijas.
+ *                 items: { type: integer, minimum: 1 }
+ *               categorias_padre:
+ *                 type: array
+ *                 description: IDs de categorías padre que contienen esta categoría.
+ *                 items: { type: integer, minimum: 1 }
  *     responses:
  *       201:
  *         description: Categoría creada
  *       400:
- *         description: Nombre inválido
+ *         description: Datos inválidos o una relación formaría un ciclo
  *       409:
  *         description: Ya existe una categoría con ese nombre
  */
@@ -62,6 +70,18 @@ const express = require('express');
  *             required: [nombre]
  *             properties:
  *               nombre: { type: string }
+ *               subcategorias:
+ *                 type: array
+ *                 description: >
+ *                   Reemplaza la lista de categorías hijas. Si se omite, no se modifica;
+ *                   un arreglo vacío elimina todas las relaciones hijas.
+ *                 items: { type: integer, minimum: 1 }
+ *               categorias_padre:
+ *                 type: array
+ *                 description: >
+ *                   Reemplaza la lista de categorías padre. Si se omite, no se modifica;
+ *                   un arreglo vacío elimina todas las relaciones con categorías padre.
+ *                 items: { type: integer, minimum: 1 }
  *     responses:
  *       200:
  *         description: Categoría actualizada
@@ -69,6 +89,8 @@ const express = require('express');
  *         description: Categoría no encontrada
  *       409:
  *         description: Ya existe una categoría con ese nombre
+ *       400:
+ *         description: Datos inválidos o una relación formaría un ciclo
  *   delete:
  *     summary: Elimina una categoría
  *     tags: [Categorías]

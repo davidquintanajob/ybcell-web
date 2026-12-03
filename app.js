@@ -22,12 +22,14 @@ const Imagene          = require('./models/imagene')(sequelize, DataTypes);
 const DisponibleTienda = require('./models/disponible_tienda')(sequelize, DataTypes);
 const Categoria        = require('./models/categoria')(sequelize, DataTypes);
 const ProductoCategoria = require('./models/producto_categoria')(sequelize, DataTypes);
+const CategoriaSubcategoria = require('./models/categoria_subcategoria')(sequelize, DataTypes);
 
 /* --------------------------------------------------------------------------
  * 3) Asociaciones
  *    Producto  1 ─── N Imagene
  *    Producto  1 ─── N DisponibleTienda
  *    Producto  N ─── M Categoria
+ *    Categoria N ─── M Categoria (subcategorías)
  * ------------------------------------------------------------------------ */
 Producto.hasMany(Imagene, {
   foreignKey: 'id_producto',
@@ -64,6 +66,22 @@ Categoria.belongsToMany(Producto, {
   foreignKey: 'id_categoria',
   otherKey: 'id_producto',
   as: 'productos',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE'
+});
+Categoria.belongsToMany(Categoria, {
+  through: CategoriaSubcategoria,
+  foreignKey: 'id_categoria_padre',
+  otherKey: 'id_subcategoria',
+  as: 'subcategorias',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE'
+});
+Categoria.belongsToMany(Categoria, {
+  through: CategoriaSubcategoria,
+  foreignKey: 'id_subcategoria',
+  otherKey: 'id_categoria_padre',
+  as: 'categorias_padre',
   onDelete: 'CASCADE',
   onUpdate: 'CASCADE'
 });
@@ -227,7 +245,9 @@ async function start() {
       console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
       console.log(`📘 Swagger disponible en http://localhost:${PORT}/api-docs`);
       console.log(`🌍 Entorno: ${process.env.ENVIRONMENT}`);
-      console.log(`📦 Modelos cargados: Producto, Imagene, DisponibleTienda, Categoria`);
+      console.log(
+        `📦 Modelos cargados: Producto, Imagene, DisponibleTienda, Categoria, CategoriaSubcategoria`
+      );
     });
   } catch (err) {
     console.error('❌ No se pudo iniciar el servidor:', err);
