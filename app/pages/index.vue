@@ -39,23 +39,37 @@
     </div>
 
     <!-- Filtros de Categoría -->
-    <div v-if="loading" class="flex flex-wrap justify-center gap-2 md:gap-4 mb-10 relative z-20" aria-hidden="true">
-      <div v-for="item in 5" :key="item" class="h-9 w-20 animate-pulse rounded-full bg-gray-800"></div>
+    <div v-if="loading" class="mx-auto mb-10 max-w-md relative z-20" aria-hidden="true">
+      <div class="h-12 w-full animate-pulse rounded-xl bg-gray-800"></div>
     </div>
     <div v-else class="mb-10 relative z-20">
-      <div class="flex flex-wrap justify-center gap-2 md:gap-4">
-        <button
-          v-for="cat in categorias"
-          :key="cat.key ?? 'todos'"
-          @click="categoriaActiva = cat.key"
-          :class="[
-            'px-4 py-1.5 md:px-6 md:py-2 rounded-full border text-sm md:text-base transition-all font-medium',
-            categoriaActiva === cat.key
-              ? 'bg-green-500 border-green-500 text-gray-950 shadow-[0_0_15px_rgba(74,222,128,0.3)]'
-              : 'border-gray-700 text-gray-400 hover:border-green-500 hover:text-green-400 bg-gray-800/50'
-          ]"
+      <div class="mx-auto max-w-md">
+        <label for="catalog-category-select" class="sr-only">Filtrar por categoría</label>
+        <select
+          id="catalog-category-select"
+          v-model="categoriaActiva"
+          @change="loadProductsForActiveCategory"
+          class="w-full rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-sm text-white focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
         >
-          {{ cat.label }}
+          <option v-for="cat in categorias" :key="cat.key ?? 'todos'" :value="cat.key">
+            {{ cat.optionLabel }}
+          </option>
+        </select>
+      </div>
+      <div v-if="categoriasPadre.length" class="mt-4 flex flex-wrap justify-center gap-2 md:gap-4">
+        <button
+          v-for="category in categoriasPadre"
+          :key="category.key"
+          type="button"
+          :class="[
+            'rounded-full border px-4 py-1.5 text-sm font-medium transition-all md:px-6 md:py-2 md:text-base',
+            categoriaActiva === category.key
+              ? 'border-green-500 bg-green-500 text-gray-950 shadow-[0_0_15px_rgba(74,222,128,0.3)]'
+              : 'border-gray-700 bg-gray-800/50 text-gray-400 hover:border-green-500 hover:text-green-400'
+          ]"
+          @click="selectCategory(category.key)"
+        >
+          {{ category.label }}
         </button>
       </div>
       <p v-if="categoryErrorMsg" class="mt-3 text-center text-sm text-red-300" role="alert">
@@ -335,6 +349,17 @@ const formatPrice = (value, currency) => {
   return currency === 'USD' ? `$${formattedAmount}` : `${formattedAmount} CUP`
 }
 
+const getAssignedCategoryId = (category) => {
+  if (typeof category === 'number' && Number.isFinite(category)) return category
+  if (typeof category === 'string' && /^\d+$/.test(category.trim())) return category.trim()
+  return category?.id_categoria ??
+    category?.id ??
+    category?.categoria_id ??
+    category?.categoria?.id_categoria ??
+    category?.categoria?.id ??
+    null
+}
+
 const mapProduct = (product) => {
   const stores = Array.isArray(product.tiendas_servicio) ? product.tiendas_servicio : []
   const storeWithPrice = stores.find((store) => store.precio_usd != null || store.precio_cup != null) || {}
@@ -342,15 +367,35 @@ const mapProduct = (product) => {
     ? product.local.disponibles_tienda
     : []
   const gallery = Array.isArray(product.local?.imagenes) ? product.local.imagenes : []
-  const productCategories = Array.isArray(product.categorias)
-    ? product.categorias
-    : Array.isArray(product.local?.categorias)
-      ? product.local.categorias
-      : []
+  const rawCategories = [
+    ...(Array.isArray(product.categorias) ? product.categorias : []),
+    ...(Array.isArray(product.local?.categorias) ? product.local.categorias : [])
+  ]
+  if (!rawCategories.length && product.categoria) rawCategories.push(product.categoria)
+  const seenCategoryKeys = new Set()
+  const productCategories = rawCategories.filter((category) => {
+    const id = getAssignedCategoryId(category)
+    const name = typeof category === 'string' && !/^\d+$/.test(category.trim())
+      ? category
+      : category?.nombre || category?.categoria?.nombre || ''
+    const key = id !== null && id !== undefined
+      ? `id:${id}`
+      : `name:${normalizeCategory(name)}`
+    if (seenCategoryKeys.has(key)) return false
+    seenCategoryKeys.add(key)
+    return true
+  })
   const categoryNames = productCategories
-    .map((category) => String(typeof category === 'string' ? category : category?.nombre || '').trim())
+    .map((category) => String(
+      typeof category === 'string' && !/^\d+$/.test(category.trim())
+        ? category
+        : category?.nombre || category?.categoria?.nombre || ''
+    ).trim())
     .filter(Boolean)
-  const legacyCategory = String(product.categoria?.nombre || product.categoria || '').trim()
+  const legacyCategory = String(
+    product.categoria?.nombre ||
+    (typeof product.categoria === 'string' ? product.categoria : '')
+  ).trim()
   const categories = categoryNames.length ? categoryNames : [legacyCategory || 'Sin categoría']
 
   return {
@@ -358,6 +403,9 @@ const mapProduct = (product) => {
     nombre: product.nombre || '',
     categoria: categories[0],
     categorias: categories,
+    disponible: availability.some((item) => (
+      String(item?.estado || '').trim().toLowerCase() === 'disponible'
+    )),
     oferta: Boolean(product.oferta || availability.some((item) => item.en_oferta)),
     descripcion: product.local?.descripcion || product.descripcion || '',
     precioUSD: product.precioUSD || formatPrice(product.precio_usd ?? storeWithPrice.precio_usd, 'USD'),
@@ -389,19 +437,35 @@ const loadCategories = async () => {
   }
 }
 
-const loadProducts = async () => {
+const loadProducts = async (categoryNames = []) => {
   loading.value = true
   errorMsg.value = ''
   loadedImageIds.value = new Set()
   imageErrorIds.value = new Set()
 
   try {
-    const response = await $fetch(`${apiBaseUrl}/productos?limit=1000&page=1`)
-    if (!Array.isArray(response?.data)) {
+    const categoriesToLoad = [...new Set(categoryNames.filter(Boolean))]
+    const requests = categoriesToLoad.length ? categoriesToLoad : [null]
+    const responses = await Promise.all(requests.map((categoryName) => {
+      const params = new URLSearchParams({ limit: '1000', page: '1' })
+      if (categoryName) params.set('categoria', categoryName)
+      return $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
+    }))
+    if (responses.some((response) => !Array.isArray(response?.data))) {
       throw new Error('La respuesta del catálogo no tiene el formato esperado.')
     }
 
-    productosData.value = response.data.map(mapProduct)
+    const productsById = new Map()
+    const productsWithoutId = []
+    responses.flatMap((response) => response.data).forEach((product) => {
+      const id = product.id_servicio ?? product.id
+      if (id === null || id === undefined) {
+        productsWithoutId.push(product)
+      } else if (!productsById.has(String(id))) {
+        productsById.set(String(id), product)
+      }
+    })
+    productosData.value = [...productsById.values(), ...productsWithoutId].map(mapProduct)
   } catch (error) {
     console.error('Error cargando el catálogo:', error)
     errorMsg.value = error?.data?.message || error?.message || 'No se pudieron cargar los productos.'
@@ -454,16 +518,111 @@ onUnmounted(() => {
   document.body.style.overflow = previousBodyOverflow
 })
 
-// Las opciones visibles provienen de la API; los productos solo se usan para filtrar.
+const getCategoryId = (category) => {
+  if (typeof category === 'number' || (typeof category === 'string' && /^\d+$/.test(category.trim()))) {
+    return category
+  }
+  return category?.id_categoria ?? category?.id
+}
+
+const getCategoryKey = (category) => {
+  const id = getCategoryId(category)
+  return id === null || id === undefined
+    ? `name:${normalizeCategory(category.nombre)}`
+    : `id:${id}`
+}
+
+const getCategoryChildren = (category) => {
+  const parentId = getCategoryId(category)
+  const childrenById = new Map(categoryOptions.value.map((item) => [
+    String(getCategoryId(item)),
+    item
+  ]))
+  const children = new Map()
+  const addChild = (child) => {
+    const id = getCategoryId(child)
+    const resolved = id === null || id === undefined
+      ? child
+      : childrenById.get(String(id)) || child
+    children.set(getCategoryKey(resolved), resolved)
+  }
+
+  const directChildren = Array.isArray(category.subcategorias) ? category.subcategorias : []
+  directChildren.forEach(addChild)
+  if (parentId !== null && parentId !== undefined) {
+    categoryOptions.value.forEach((candidate) => {
+      const parentIds = Array.isArray(candidate.categorias_padre)
+        ? candidate.categorias_padre.map(getCategoryId)
+        : []
+      if (parentIds.some((id) => String(id) === String(parentId))) addChild(candidate)
+    })
+  }
+  return [...children.values()]
+}
+
 const categorias = computed(() => {
-  return [
-    { label: 'Todos', key: null },
-    ...categoryOptions.value.map((category) => ({
-      label: category.nombre.trim(),
-      key: normalizeCategory(category.nombre)
-    }))
-  ]
+  const visited = new Set()
+  const flattened = []
+  const appendCategory = (category, depth) => {
+    const label = String(category?.nombre || '').trim()
+    if (!label) return
+    const key = getCategoryKey(category)
+    if (visited.has(key)) return
+    visited.add(key)
+    flattened.push({
+      label,
+      optionLabel: `${'— '.repeat(depth)}${label}`,
+      key,
+      id: getCategoryId(category),
+      name: category.nombre
+    })
+    getCategoryChildren(category).forEach((child) => appendCategory(child, depth + 1))
+  }
+
+  const roots = categoryOptions.value.filter((category) => (
+    !Array.isArray(category.categorias_padre) || category.categorias_padre.length === 0
+  ))
+  roots.forEach((category) => appendCategory(category, 0))
+  categoryOptions.value.forEach((category) => appendCategory(category, 0))
+
+  return [{ label: 'Todos', optionLabel: 'Todas las categorías', key: null }, ...flattened]
 })
+
+const categoriasPadre = computed(() => categoryOptions.value
+  .filter((category) => getCategoryChildren(category).length > 0)
+  .map((category) => ({
+    label: category.nombre.trim(),
+    key: getCategoryKey(category)
+  })))
+
+const selectedCategoryScope = computed(() => {
+  if (categoriaActiva.value === null) return null
+  const selected = categorias.value.find((category) => category.key === categoriaActiva.value)
+  if (!selected) return { queryNames: [] }
+
+  const queryNames = new Set()
+  const visit = (category, visited) => {
+    const key = getCategoryKey(category)
+    if (visited.has(key)) return
+    visited.add(key)
+    if (category.nombre) queryNames.add(category.nombre.trim())
+    getCategoryChildren(category).forEach((child) => visit(child, visited))
+  }
+  const selectedCategory = selected.id === null || selected.id === undefined
+    ? categoryOptions.value.find((category) => `name:${normalizeCategory(category.nombre)}` === selected.key)
+    : categoryOptions.value.find((category) => String(getCategoryId(category)) === String(selected.id))
+  if (selectedCategory) visit(selectedCategory, new Set())
+  return { queryNames: [...queryNames] }
+})
+
+const loadProductsForActiveCategory = () => {
+  loadProducts(selectedCategoryScope.value?.queryNames || [])
+}
+
+const selectCategory = (categoryKey) => {
+  categoriaActiva.value = categoryKey
+  loadProductsForActiveCategory()
+}
 
 // Función para aplicar la búsqueda
 const realizarBusqueda = () => {
@@ -473,16 +632,11 @@ const realizarBusqueda = () => {
 // Filtrado combinado (Texto + Categoría)
 const productosFiltrados = computed(() => {
   return productosData.value.filter(producto => {
-    // 1. Filtro por categoría (si no es 'Todos', debe coincidir)
-    const cumpleCategoria = categoriaActiva.value === null ||
-      producto.categorias.some((category) => normalizeCategory(category) === categoriaActiva.value)
-
-    // 2. Filtro por búsqueda (si hay texto, debe incluirse en el nombre)
+    // Los resultados llegan filtrados por categoría desde el endpoint.
     const cumpleBusqueda = !filtroActivo.value || 
       producto.nombre.toLowerCase().includes(filtroActivo.value.toLowerCase())
 
-    // El producto debe cumplir ambas condiciones
-    return cumpleCategoria && cumpleBusqueda
+    return producto.disponible && cumpleBusqueda
   })
 })
 </script>

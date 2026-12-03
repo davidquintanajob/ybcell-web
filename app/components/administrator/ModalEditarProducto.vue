@@ -212,53 +212,30 @@
               <p class="mt-1 text-xs text-gray-500">Selecciona una o varias categorías para este producto.</p>
             </div>
             <div v-if="categories.length" class="space-y-3">
-              <div class="relative">
-                <input
-                  v-model="categorySearch"
-                  type="search"
-                  role="combobox"
-                  aria-label="Buscar categorías"
-                  aria-controls="product-category-options"
-                  :aria-expanded="categoryDropdownOpen"
-                  aria-autocomplete="list"
-                  placeholder="Buscar y agregar categorías..."
-                  class="w-full rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
-                  :disabled="saving"
-                  @focus="categoryDropdownOpen = true"
-                  @input="categoryDropdownOpen = true"
-                  @keydown.esc="categoryDropdownOpen = false"
-                />
-                <div
-                  v-if="categoryDropdownOpen"
-                  id="product-category-options"
-                  class="mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-gray-700 bg-gray-900 p-1 shadow-xl"
-                  role="listbox"
-                  aria-label="Categorías disponibles"
+              <label for="product-category-select" class="sr-only">Agregar categoría al producto</label>
+              <select
+                id="product-category-select"
+                class="w-full rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-sm text-white focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
+                :disabled="saving"
+                @change="addCategoryFromSelect"
+              >
+                <option value="" selected disabled>Selecciona una categoría...</option>
+                <option
+                  v-for="item in hierarchicalCategories"
+                  :key="getCategoryId(item.category)"
+                  :value="getCategoryId(item.category)"
+                  :disabled="selectedCategoryIds.some((id) => String(id) === String(getCategoryId(item.category)))"
                 >
-                  <button
-                    v-for="category in filteredCategories"
-                    :key="getCategoryId(category)"
-                    type="button"
-                    class="w-full rounded-lg px-3 py-2 text-left text-sm text-gray-200 hover:bg-gray-800 focus:bg-gray-800 focus:outline-none"
-                    role="option"
-                    :aria-selected="false"
-                    @mousedown.prevent
-                    @click="addCategory(category)"
-                  >
-                    {{ category.nombre }}
-                  </button>
-                  <p v-if="!filteredCategories.length" class="px-3 py-2 text-sm text-gray-500">
-                    No hay más categorías que coincidan.
-                  </p>
-                </div>
-              </div>
+                  {{ item.optionLabel }}
+                </option>
+              </select>
               <div v-if="selectedCategories.length" class="flex flex-wrap gap-2">
                 <span
                   v-for="category in selectedCategories"
                   :key="getCategoryId(category)"
                   class="inline-flex items-center gap-2 rounded-full border border-green-500/30 bg-green-500/10 px-3 py-1 text-sm text-green-300"
                 >
-                  {{ category.nombre }}
+                  {{ getCategoryLabel(category) }}
                   <button
                     type="button"
                     class="rounded-full text-green-200 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
@@ -560,8 +537,6 @@ const mainImageBase64 = ref('')
 const existingGallery = ref([])
 const selectedImages = ref([])
 const selectedCategoryIds = ref([])
-const categorySearch = ref('')
-const categoryDropdownOpen = ref(false)
 const storeSettings = ref([])
 const availabilityHelpOpen = ref(false)
 const availabilityStates = [
@@ -647,19 +622,59 @@ const selectedCategories = computed(() => props.categories.filter((category) => 
   selectedCategoryIds.value.some((id) => String(id) === String(getCategoryId(category)))
 )))
 
-const filteredCategories = computed(() => {
-  const search = categorySearch.value.trim().toLocaleLowerCase()
-  return props.categories.filter((category) => (
-    !selectedCategoryIds.value.some((id) => String(id) === String(getCategoryId(category))) &&
-    String(category.nombre || '').toLocaleLowerCase().includes(search)
-  ))
+const hierarchicalCategories = computed(() => {
+  const categoriesById = new Map(props.categories.map((category) => [
+    String(getCategoryId(category)),
+    category
+  ]))
+  const visited = new Set()
+  const result = []
+  const appendCategory = (category, depth) => {
+    const id = getCategoryId(category)
+    if (id === null || visited.has(String(id))) return
+    visited.add(String(id))
+    result.push({
+      category,
+      optionLabel: `${'— '.repeat(depth)}${category.nombre}`
+    })
+    const children = Array.isArray(category.subcategorias) ? category.subcategorias : []
+    children.forEach((child) => {
+      const resolvedChild = categoriesById.get(String(getCategoryId(child)))
+      if (resolvedChild) appendCategory(resolvedChild, depth + 1)
+    })
+  }
+  props.categories
+    .filter((category) => !Array.isArray(category.categorias_padre) || category.categorias_padre.length === 0)
+    .forEach((category) => appendCategory(category, 0))
+  props.categories.forEach((category) => appendCategory(category, 0))
+  return result
 })
 
-const addCategory = (category) => {
+const getCategoryLabel = (category, visited = new Set()) => {
   const id = getCategoryId(category)
-  if (id === null || selectedCategoryIds.value.some((selectedId) => String(selectedId) === String(id))) return
+  if (id === null || visited.has(String(id))) return String(category?.nombre || '')
+  const nextVisited = new Set(visited).add(String(id))
+  const parents = Array.isArray(category?.categorias_padre) ? category.categorias_padre : []
+  const parentNames = parents
+    .map((parent) => {
+      const parentId = getCategoryId(parent)
+      const resolvedParent = props.categories.find((item) => (
+        parentId !== null && String(getCategoryId(item)) === String(parentId)
+      ))
+      return resolvedParent ? getCategoryLabel(resolvedParent, nextVisited) : parent?.nombre
+    })
+    .filter(Boolean)
+  return [...new Set([...parentNames, category?.nombre].filter(Boolean))].join(' / ')
+}
+
+const addCategoryFromSelect = (event) => {
+  const rawId = event.target.value
+  event.target.value = ''
+  if (rawId === '') return
+  const id = Number(rawId)
+  if (!Number.isFinite(id)) return
+  if (selectedCategoryIds.value.some((selectedId) => String(selectedId) === String(id))) return
   selectedCategoryIds.value = [...selectedCategoryIds.value, id]
-  categorySearch.value = ''
 }
 
 const removeCategory = (category) => {
@@ -719,8 +734,6 @@ const initializeForm = (product) => {
   selectedCategoryIds.value = productCategories
     .map(getCategoryId)
     .filter((id) => id !== null)
-  categorySearch.value = ''
-  categoryDropdownOpen.value = false
   existingGallery.value = (Array.isArray(local.imagenes) ? local.imagenes : [])
     .filter((image) => image?.imagen)
     .map((image, index) => ({

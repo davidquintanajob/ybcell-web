@@ -18,7 +18,7 @@
         <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
           <div>
             <h2 class="text-lg font-semibold text-white">Categorías</h2>
-            <p class="mt-1 text-sm text-gray-400">Crea y administra las categorías disponibles para los productos.</p>
+            <p class="mt-1 text-sm text-gray-400">Crea categorías y asígnales categorías padre o subcategorías.</p>
           </div>
           <form class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row" @submit.prevent="saveCategory">
             <input
@@ -49,6 +49,41 @@
           </form>
         </div>
 
+        <div v-if="categorias.length" class="mb-5 max-w-xl">
+          <div class="rounded-xl border border-gray-800 p-4">
+            <label for="category-parent-select" class="text-sm font-medium text-gray-300">Categorías padre</label>
+            <p class="mt-1 text-xs text-gray-500">Para crear una subcategoría, asígnale aquí su categoría padre.</p>
+            <select
+              id="category-parent-select"
+              class="mt-2 w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2 text-sm text-white focus:border-green-500 focus:outline-none"
+              :disabled="categorySaving"
+              @change="addParentCategory($event)"
+            >
+              <option value="" selected disabled>Selecciona una categoría padre...</option>
+              <option
+                v-for="item in availableCategories"
+                :key="`parent-${getCategoryId(item.category)}`"
+                :value="getCategoryId(item.category)"
+                :disabled="selectedParentIds.some((id) => String(id) === String(getCategoryId(item.category)))"
+              >
+                {{ item.optionLabel }}
+              </option>
+            </select>
+            <div v-if="selectedParentCategories.length" class="mt-3 flex flex-wrap gap-2">
+              <span
+                v-for="item in selectedParentCategories"
+                :key="`selected-parent-${getCategoryId(item.category)}`"
+                class="inline-flex items-center gap-2 rounded-full bg-gray-800 px-3 py-1 text-xs text-gray-200"
+              >
+                {{ item.category.nombre }}
+                <button type="button" :disabled="categorySaving" aria-label="Quitar categoría padre" @click="removeParentCategory(getCategoryId(item.category))">
+                  &times;
+                </button>
+              </span>
+            </div>
+          </div>
+        </div>
+
         <div
           v-if="categoryErrorMsg"
           class="mb-4 rounded-xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300"
@@ -66,7 +101,12 @@
             :key="getCategoryId(category)"
             class="inline-flex items-center gap-2 rounded-xl border border-gray-700 bg-gray-950 px-3 py-2"
           >
-            <span class="text-sm text-gray-200">{{ category.nombre }}</span>
+            <div class="min-w-0">
+              <span class="text-sm text-gray-200">{{ category.nombre }}</span>
+              <p v-if="getRelationNames(category, 'categorias_padre').length" class="text-xs text-gray-500">
+                Padres: {{ getRelationNames(category, 'categorias_padre').join(', ') }}
+              </p>
+            </div>
             <button
               type="button"
               class="rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-green-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
@@ -493,7 +533,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import ModalEditarProducto from '~/components/administrator/ModalEditarProducto.vue'
 import EstadoDisponibilidadIcono from '~/components/administrator/EstadoDisponibilidadIcono.vue'
 import { renderProductDescription } from '~/utils/product-description'
@@ -518,6 +558,8 @@ const categorySaving = ref(false)
 const categoryErrorMsg = ref('')
 const categoryName = ref('')
 const editingCategoryId = ref(null)
+const selectedParentIds = ref([])
+const preservedSubcategoryIds = ref([])
 
 const filters = reactive({
   nombre: '',
@@ -535,7 +577,69 @@ const openProductEditor = (producto) => {
   selectedProduct.value = producto
 }
 
-const getCategoryId = (category) => category?.id_categoria ?? category?.id
+const getCategoryId = (category) => {
+  const id = category?.id_categoria ?? category?.id
+  if (id === null || id === undefined || id === '') return null
+  const numericId = Number(id)
+  return Number.isFinite(numericId) ? numericId : id
+}
+const hierarchicalCategories = computed(() => {
+  const categoriesById = new Map(categorias.value.map((category) => [
+    String(getCategoryId(category)),
+    category
+  ]))
+  const visited = new Set()
+  const result = []
+  const appendCategory = (category, depth) => {
+    const id = getCategoryId(category)
+    const key = id === null ? `name:${category.nombre}` : String(id)
+    if (visited.has(key)) return
+    visited.add(key)
+    result.push({
+      category,
+      optionLabel: `${'— '.repeat(depth)}${category.nombre}`,
+      depth
+    })
+    const children = Array.isArray(category.subcategorias) ? category.subcategorias : []
+    children.forEach((child) => {
+      const resolvedChild = categoriesById.get(String(getCategoryId(child)))
+      if (resolvedChild) appendCategory(resolvedChild, depth + 1)
+    })
+  }
+  categorias.value
+    .filter((category) => !Array.isArray(category.categorias_padre) || category.categorias_padre.length === 0)
+    .forEach((category) => appendCategory(category, 0))
+  categorias.value.forEach((category) => appendCategory(category, 0))
+  return result
+})
+
+const availableCategories = computed(() => hierarchicalCategories.value.filter(({ category }) => (
+  String(getCategoryId(category)) !== String(editingCategoryId.value)
+)))
+
+const selectedParentCategories = computed(() => hierarchicalCategories.value.filter(({ category }) => (
+  selectedParentIds.value.some((id) => String(id) === String(getCategoryId(category)))
+)))
+
+const addParentCategory = (event) => {
+  const rawId = event.target.value
+  event.target.value = ''
+  if (rawId === '') return
+  const id = Number(rawId)
+  if (!Number.isFinite(id)) return
+  if (selectedParentIds.value.some((selectedId) => String(selectedId) === String(id))) return
+  selectedParentIds.value = [...selectedParentIds.value, id]
+}
+
+const removeParentCategory = (id) => {
+  selectedParentIds.value = selectedParentIds.value.filter((selectedId) => String(selectedId) !== String(id))
+}
+
+const getRelationNames = (category, relation) => (
+  Array.isArray(category?.[relation])
+    ? category[relation].map((item) => item?.nombre).filter(Boolean)
+    : []
+)
 
 const getProductCategories = (product) => {
   const productCategories = Array.isArray(product.categorias)
@@ -630,11 +734,17 @@ const saveCategory = async () => {
       {
         method: isEditing ? 'PUT' : 'POST',
         headers: authHeaders(),
-        body: { nombre: name }
+        body: {
+          nombre: name,
+          subcategorias: preservedSubcategoryIds.value.map(Number).filter(Number.isFinite),
+          categorias_padre: selectedParentIds.value.map(Number).filter(Number.isFinite)
+        }
       }
     )
     categoryName.value = ''
     editingCategoryId.value = null
+    selectedParentIds.value = []
+    preservedSubcategoryIds.value = []
     await loadCategories()
   } catch (error) {
     if (await handleAuthError(error)) return
@@ -651,12 +761,20 @@ const saveCategory = async () => {
 const editCategory = (category) => {
   editingCategoryId.value = getCategoryId(category)
   categoryName.value = category.nombre
+  selectedParentIds.value = (Array.isArray(category.categorias_padre) ? category.categorias_padre : [])
+    .map(getCategoryId)
+    .filter((id) => id !== null && id !== undefined)
+  preservedSubcategoryIds.value = (Array.isArray(category.subcategorias) ? category.subcategorias : [])
+    .map(getCategoryId)
+    .filter((id) => id !== null && id !== undefined)
   categoryErrorMsg.value = ''
 }
 
 const cancelCategoryEdit = () => {
   editingCategoryId.value = null
   categoryName.value = ''
+  selectedParentIds.value = []
+  preservedSubcategoryIds.value = []
   categoryErrorMsg.value = ''
 }
 
