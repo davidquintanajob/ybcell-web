@@ -38,39 +38,68 @@
       </div>
     </div>
 
-    <!-- Filtros de Categoría -->
-    <div v-if="loading" class="mx-auto mb-10 max-w-md relative z-20" aria-hidden="true">
-      <div class="h-12 w-full animate-pulse rounded-xl bg-gray-800"></div>
-    </div>
-    <div v-else class="mb-10 relative z-20">
-      <div class="mx-auto max-w-md">
-        <label for="catalog-category-select" class="sr-only">Filtrar por categoría</label>
-        <select
-          id="catalog-category-select"
-          v-model="categoriaActiva"
-          @change="loadProductsForActiveCategory"
-          class="w-full rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-sm text-white focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
-        >
-          <option v-for="cat in categorias" :key="cat.key ?? 'todos'" :value="cat.key">
-            {{ cat.optionLabel }}
-          </option>
-        </select>
-      </div>
-      <div v-if="categoriasPadre.length" class="mt-4 flex flex-wrap justify-center gap-2 md:gap-4">
+    <!-- Filtro desplegable de categorías -->
+    <div class="relative z-20 mb-10 flex flex-col items-center">
+      <div ref="categoryFilterRef" class="flex w-full max-w-5xl flex-col items-center" @keydown.esc="categoryMenuOpen = false">
         <button
-          v-for="category in categoriasPadre"
-          :key="category.key"
           type="button"
-          :class="[
-            'rounded-full border px-4 py-1.5 text-sm font-medium transition-all md:px-6 md:py-2 md:text-base',
-            categoriaActiva === category.key
-              ? 'border-green-500 bg-green-500 text-gray-950 shadow-[0_0_15px_rgba(74,222,128,0.3)]'
-              : 'border-gray-700 bg-gray-800/50 text-gray-400 hover:border-green-500 hover:text-green-400'
-          ]"
-          @click="selectCategory(category.key)"
+          class="flex w-full max-w-md items-center justify-between rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-green-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+          aria-controls="category-menu"
+          :aria-expanded="categoryMenuOpen"
+          @click="categoryMenuOpen = !categoryMenuOpen"
         >
-          {{ category.label }}
+          <span class="inline-flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10m-7 6h4" />
+            </svg>
+            Categorías
+            <span
+              v-if="categoriaActiva !== null"
+              class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-green-500 px-1.5 text-xs font-bold text-gray-950"
+              aria-label="1 categoría seleccionada"
+            >
+              1
+            </span>
+          </span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400 transition-transform" :class="{ 'rotate-180': categoryMenuOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7" />
+          </svg>
         </button>
+
+        <div
+          v-if="categoryMenuOpen"
+          id="category-menu"
+          class="mt-3 grid w-full grid-cols-2 gap-2 rounded-xl border border-gray-700 bg-gray-900 p-3 shadow-xl sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+          role="group"
+          aria-label="Categorías y subcategorías"
+        >
+          <button
+            v-for="category in categorias"
+            :key="category.key ?? 'todos'"
+            type="button"
+            :aria-pressed="categoriaActiva === category.key"
+            :class="[
+              'flex min-h-10 items-center justify-center gap-2 rounded-full border px-3 py-2 text-center text-sm font-medium transition-colors',
+              categoriaActiva === category.key
+                ? 'border-green-500 bg-green-500 text-gray-950 shadow-[0_0_15px_rgba(74,222,128,0.2)]'
+                : 'border-gray-700 bg-gray-800/70 text-gray-300 hover:border-green-500 hover:text-green-300'
+            ]"
+            @click="selectCategory(category.key)"
+          >
+            <span class="truncate">{{ category.label }}</span>
+            <svg
+              v-if="categoriaActiva === category.key"
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-4 w-4 shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5 12 4 4L19 6" />
+            </svg>
+          </button>
+        </div>
       </div>
       <p v-if="categoryErrorMsg" class="mt-3 text-center text-sm text-red-300" role="alert">
         {{ categoryErrorMsg }}
@@ -105,16 +134,20 @@
     <div v-else class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-8">
       
       <!-- Tarjeta de Producto -->
-      <button
+      <article
         v-for="producto in productosFiltrados"
         :key="producto.id"
-        type="button"
-        class="group bg-gray-900 rounded-xl md:rounded-2xl overflow-hidden border border-gray-800 hover:border-green-500/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(74,222,128,0.15)] flex flex-col cursor-pointer text-left"
-        :aria-label="`Ver detalles de ${producto.nombre}`"
-        @click="openProductDetails(producto)"
+        class="group flex flex-col overflow-hidden rounded-xl border border-gray-800 bg-gray-900 transition-all duration-300 hover:border-green-500/50 hover:shadow-[0_0_30px_rgba(74,222,128,0.15)] md:rounded-2xl"
       >
-        <!-- Imagen -->
-        <div class="relative h-36 md:h-64 overflow-hidden bg-gray-800 p-2 md:p-6 flex items-center justify-center">
+        <div class="relative">
+        <button
+          type="button"
+          class="block w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-500"
+          :aria-label="`Ver detalles de ${producto.nombre}`"
+          @click="openProductDetails(producto)"
+        >
+          <!-- Imagen -->
+          <div class="relative flex h-36 w-full items-center justify-center overflow-hidden bg-gray-800 p-2 md:h-64 md:p-6">
           <div
             v-if="producto.imagen && !isImageLoaded(producto.id)"
             class="absolute inset-0 animate-pulse bg-gray-800"
@@ -158,27 +191,103 @@
               {{ category }}
             </span>
           </div>
+          </div>
+        </button>
+
+        <span
+          v-if="getExtraImageCount(producto) > 0"
+          class="absolute bottom-2 left-2 z-20 inline-flex items-center gap-1 rounded-full border border-gray-700 bg-gray-950/90 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-sm md:bottom-4 md:left-4 md:gap-1.5 md:px-3 md:py-1.5 md:text-xs"
+          role="img"
+          :aria-label="`${getExtraImageCount(producto)} fotos extra en la galería`"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-300 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8.25A2.25 2.25 0 0 1 5.25 6h1.386c.31 0 .604-.13.814-.357l.75-.81A2.25 2.25 0 0 1 9.85 4.1h4.3a2.25 2.25 0 0 1 1.65.733l.75.81c.21.227.503.357.813.357h1.387A2.25 2.25 0 0 1 21 8.25v9a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 17.25v-9Z" />
+            <circle cx="12" cy="12.75" r="3.25" stroke-width="2" />
+          </svg>
+          <span class="md:hidden">+{{ getExtraImageCount(producto) }}</span>
+          <span class="hidden md:inline">+{{ getExtraImageCount(producto) }} fotos extra</span>
+        </span>
+
+        <div class="absolute bottom-2 right-2 z-20 flex items-center gap-1.5 md:bottom-4 md:right-4 md:gap-2">
+          <a
+            :href="getWhatsAppUrl(producto)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-green-400/30 bg-gray-950/90 text-green-400 shadow-lg backdrop-blur-sm transition-colors hover:bg-green-500 hover:text-gray-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-400 md:h-11 md:w-11"
+            :aria-label="`Consultar ${producto.nombre} por WhatsApp`"
+            @click.stop
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+            </svg>
+          </a>
+          <button
+            type="button"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-blue-400/30 bg-gray-950/90 text-blue-300 shadow-lg backdrop-blur-sm transition-colors hover:bg-blue-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 md:h-11 md:w-11"
+            :aria-label="`Compartir ${producto.nombre}`"
+            @click.stop="shareProduct(producto)"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 12 16.5 6m-9 6 9 6M18 7.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5ZM6 14.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Zm12 7.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Z" />
+            </svg>
+          </button>
+        </div>
         </div>
 
-        <!-- Contenido -->
-        <div class="p-3 md:p-6 flex flex-col flex-grow">
-          <h3 class="min-h-[2.5rem] text-xs md:min-h-[3.5rem] md:text-lg font-bold leading-snug text-white mb-1 md:mb-2 group-hover:text-green-400 transition-colors line-clamp-2 break-words">{{ producto.nombre }}</h3>
+        <button
+          type="button"
+          class="flex w-full flex-grow cursor-pointer flex-col p-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-500 md:p-6"
+          :aria-label="`Ver detalles de ${producto.nombre}`"
+          @click="openProductDetails(producto)"
+        >
+          <div class="flex flex-grow flex-col">
+            <h3 class="mb-1 min-h-[2.5rem] break-words text-xs font-bold leading-snug text-white transition-colors line-clamp-2 group-hover:text-green-400 md:mb-2 md:min-h-[3.5rem] md:text-lg">{{ producto.nombre }}</h3>
           
-          <div class="flex flex-col md:flex-row justify-between items-start md:items-center mt-auto pt-3 md:pt-4 border-t border-gray-800 gap-2">
-            <!-- Precios: USD y CUP -->
-            <div class="flex flex-col">
-              <span class="text-lg md:text-2xl font-bold text-blue-400 leading-none">{{ producto.precioUSD }}</span>
-              <span class="text-xs md:text-sm text-gray-500 font-medium">{{ producto.precioCUP }}</span>
-            </div>
+            <div class="mt-auto flex flex-col items-start justify-between gap-2 border-t border-gray-800 pt-3 md:flex-row md:items-center md:pt-4">
+              <!-- Precios: USD y CUP -->
+              <div class="flex flex-col">
+                <span class="text-lg font-bold leading-none text-blue-400 md:text-2xl">{{ producto.precioUSD }}</span>
+                <span class="text-xs font-medium text-gray-500 md:text-sm">{{ producto.precioCUP }}</span>
+              </div>
             
-            <span class="text-[10px] md:text-sm font-semibold bg-gray-800 text-gray-300 group-hover:bg-green-500 group-hover:text-gray-950 py-1.5 px-3 md:py-2 md:px-4 rounded-lg transition-colors w-full md:w-auto text-center mt-2 md:mt-0">
-              Consultar
-            </span>
+              <span class="mt-2 w-full rounded-lg bg-gray-800 px-3 py-1.5 text-center text-[10px] font-semibold text-gray-300 transition-colors group-hover:bg-green-500 group-hover:text-gray-950 md:mt-0 md:w-auto md:px-4 md:py-2 md:text-sm">
+                Ver detalles
+              </span>
+            </div>
           </div>
+        </button>
+
+        <div class="hidden">
+          <a
+            :href="getWhatsAppUrl(producto)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-green-400 transition-colors hover:bg-green-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+            :aria-label="`Consultar ${producto.nombre} por WhatsApp`"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347M12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893A11.821 11.821 0 0020.463 3.49 11.815 11.815 0 0012.05 0Zm-.004 21.75h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884Z" />
+            </svg>
+            <span>WhatsApp</span>
+          </a>
+          <button
+            type="button"
+            class="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-blue-300 transition-colors hover:bg-blue-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            :aria-label="`Compartir ${producto.nombre}`"
+            @click="shareProduct(producto)"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 12 16.5 6m-9 6 9 6M18 7.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5ZM6 14.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Zm12 7.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Z" />
+            </svg>
+            <span>Compartir</span>
+          </button>
         </div>
-      </button>
+      </article>
 
     </div>
+    <p v-if="shareStatus" class="mt-4 text-center text-sm text-gray-300" role="status" aria-live="polite">
+      {{ shareStatus }}
+    </p>
     
     <div v-if="errorMsg" class="my-8 rounded-xl border border-red-500/50 bg-red-500/10 p-4 text-center text-red-300" role="alert">
       <p>{{ errorMsg }}</p>
@@ -196,115 +305,12 @@
       <p class="text-gray-400 text-xl">No se encontraron productos que coincidan con los filtros seleccionados.</p>
     </div>
 
-    <Teleport to="body">
-      <div
-        v-if="selectedProduct"
-        class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-sm md:p-6"
-        role="presentation"
-        @keydown.esc="closeProductDetails"
-      >
-        <section
-          class="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 shadow-2xl"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="product-details-title"
-        >
-          <header class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-gray-800 bg-gray-900 p-5 md:p-6">
-            <div>
-              <h2 id="product-details-title" class="text-xl font-bold text-white md:text-2xl">
-                {{ selectedProduct.nombre }}
-              </h2>
-              <div class="mt-2 flex flex-wrap gap-2">
-                <span
-                  v-for="category in selectedProduct.categorias"
-                  :key="category"
-                  class="inline-flex rounded-full border border-gray-700 bg-gray-950/80 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gray-300"
-                >
-                  {{ category }}
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              class="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-              aria-label="Cerrar detalles del producto"
-              @click="closeProductDetails"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </header>
-
-          <div class="grid gap-6 p-5 md:grid-cols-2 md:p-6">
-            <div class="space-y-3">
-              <div class="flex h-64 items-center justify-center overflow-hidden rounded-xl border border-gray-800 bg-gray-950 md:h-96">
-                <img
-                  v-if="selectedDetailImage && !detailImageError"
-                  :src="selectedDetailImage"
-                  :alt="selectedProduct.nombre"
-                  class="h-full w-full object-contain p-4"
-                  @error="detailImageError = true"
-                />
-                <div v-else class="flex flex-col items-center gap-3 text-gray-500" role="img" :aria-label="`${selectedProduct.nombre}: sin imagen disponible`">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 md:h-20 md:w-20" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.25 15.75 7.5 10.5a2.25 2.25 0 0 1 3.182 0l5.568 5.568m-1.5-1.5 1.318-1.318a2.25 2.25 0 0 1 3.182 0L21.75 15M3.75 19.5h16.5A1.5 1.5 0 0 0 21.75 18V6A1.5 1.5 0 0 0 20.25 4.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm12-11.25h.008v.008H15.75V8.25Z" />
-                  </svg>
-                  <span class="text-sm">Sin imagen disponible</span>
-                </div>
-              </div>
-              <div v-if="productDetailImages.length > 1" class="flex gap-3 overflow-x-auto pb-2">
-                <button
-                  v-for="(image, index) in productDetailImages"
-                  :key="`${image}-${index}`"
-                  type="button"
-                  class="h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition-colors md:h-20 md:w-20"
-                  :class="selectedDetailImage === image ? 'border-green-500' : 'border-gray-700 hover:border-gray-500'"
-                  :aria-label="`Ver imagen ${index + 1} de ${selectedProduct.nombre}`"
-                  @click="selectDetailImage(image)"
-                >
-                  <img :src="image" :alt="`Imagen ${index + 1}`" class="h-full w-full object-cover" />
-                </button>
-              </div>
-            </div>
-
-            <div class="space-y-5">
-              <div v-if="selectedProduct.oferta" class="inline-flex rounded-full bg-pink-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-pink-400">
-                En oferta
-              </div>
-              <div class="rounded-xl border border-gray-800 bg-gray-950 p-4">
-                <h3 class="mb-2 text-sm font-semibold uppercase tracking-wider text-gray-400">Precio</h3>
-                <p v-if="selectedProduct.precioUSD" class="text-3xl font-bold text-green-400">
-                  {{ selectedProduct.precioUSD }} <span class="text-base font-medium text-gray-500">USD</span>
-                </p>
-                <p v-if="selectedProduct.precioCUP" class="mt-1 text-xl font-bold text-gray-300">
-                  {{ selectedProduct.precioCUP }}
-                </p>
-                <p v-if="!selectedProduct.precioUSD && !selectedProduct.precioCUP" class="text-gray-400">
-                  Consultar precio en tienda
-                </p>
-              </div>
-              <div>
-                <h3 class="mb-2 text-lg font-bold text-white">Descripción</h3>
-                <div
-                  class="text-sm leading-relaxed text-gray-300 [&_blockquote]:border-l-2 [&_blockquote]:border-gray-600 [&_blockquote]:pl-4 [&_h1]:my-3 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-3 [&_h3]:text-xl [&_h3]:font-bold [&_h4]:my-2 [&_h4]:text-lg [&_h4]:font-semibold [&_h5]:my-2 [&_h5]:text-base [&_h5]:font-semibold [&_h6]:my-2 [&_h6]:text-sm [&_h6]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_a]:text-green-400 [&_a]:underline"
-                  v-html="renderProductDescription(selectedProduct.descripcion)"
-                ></div>
-              </div>
-              <p class="border-t border-gray-800 pt-4 text-xs text-gray-500">
-                Los precios pueden variar según la tasa de cambio del día. No se realizan ventas en línea.
-              </p>
-            </div>
-          </div>
-        </section>
-      </div>
-    </Teleport>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { renderProductDescription } from '~/utils/product-description'
+import { mapCatalogProduct, normalizeCategory } from '~/utils/catalog-product'
 
 useHead({
   title: 'Catálogo YBcell',
@@ -320,100 +326,12 @@ const errorMsg = ref('')
 const categoryErrorMsg = ref('')
 const loadedImageIds = ref(new Set())
 const imageErrorIds = ref(new Set())
-const selectedProduct = ref(null)
-const selectedDetailImage = ref('')
-const detailImageError = ref(false)
-let previousBodyOverflow = ''
 const busqueda = ref('')
 const filtroActivo = ref('')
 const categoriaActiva = ref(null)
-
-const normalizeCategory = (category) => String(category)
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .replace(/\s+/g, '')
-  .toLowerCase()
-
-const getImageUrl = (image) => {
-  const imagePath = typeof image === 'string' ? image : image?.imagen
-  if (!imagePath) return ''
-  if (/^(https?:|data:|blob:)/i.test(imagePath)) return imagePath
-  return new URL(imagePath, `${apiBaseUrl}/`).toString()
-}
-
-const formatPrice = (value, currency) => {
-  if (value === null || value === undefined || value === '') return ''
-  const amount = Number(value)
-  if (!Number.isFinite(amount)) return String(value)
-  const formattedAmount = amount.toLocaleString('es-CU', { maximumFractionDigits: 2 })
-  return currency === 'USD' ? `$${formattedAmount}` : `${formattedAmount} CUP`
-}
-
-const getAssignedCategoryId = (category) => {
-  if (typeof category === 'number' && Number.isFinite(category)) return category
-  if (typeof category === 'string' && /^\d+$/.test(category.trim())) return category.trim()
-  return category?.id_categoria ??
-    category?.id ??
-    category?.categoria_id ??
-    category?.categoria?.id_categoria ??
-    category?.categoria?.id ??
-    null
-}
-
-const mapProduct = (product) => {
-  const stores = Array.isArray(product.tiendas_servicio) ? product.tiendas_servicio : []
-  const storeWithPrice = stores.find((store) => store.precio_usd != null || store.precio_cup != null) || {}
-  const availability = Array.isArray(product.local?.disponibles_tienda)
-    ? product.local.disponibles_tienda
-    : []
-  const gallery = Array.isArray(product.local?.imagenes) ? product.local.imagenes : []
-  const rawCategories = [
-    ...(Array.isArray(product.categorias) ? product.categorias : []),
-    ...(Array.isArray(product.local?.categorias) ? product.local.categorias : [])
-  ]
-  if (!rawCategories.length && product.categoria) rawCategories.push(product.categoria)
-  const seenCategoryKeys = new Set()
-  const productCategories = rawCategories.filter((category) => {
-    const id = getAssignedCategoryId(category)
-    const name = typeof category === 'string' && !/^\d+$/.test(category.trim())
-      ? category
-      : category?.nombre || category?.categoria?.nombre || ''
-    const key = id !== null && id !== undefined
-      ? `id:${id}`
-      : `name:${normalizeCategory(name)}`
-    if (seenCategoryKeys.has(key)) return false
-    seenCategoryKeys.add(key)
-    return true
-  })
-  const categoryNames = productCategories
-    .map((category) => String(
-      typeof category === 'string' && !/^\d+$/.test(category.trim())
-        ? category
-        : category?.nombre || category?.categoria?.nombre || ''
-    ).trim())
-    .filter(Boolean)
-  const legacyCategory = String(
-    product.categoria?.nombre ||
-    (typeof product.categoria === 'string' ? product.categoria : '')
-  ).trim()
-  const categories = categoryNames.length ? categoryNames : [legacyCategory || 'Sin categoría']
-
-  return {
-    id: product.id_servicio ?? product.id,
-    nombre: product.nombre || '',
-    categoria: categories[0],
-    categorias: categories,
-    disponible: availability.some((item) => (
-      String(item?.estado || '').trim().toLowerCase() === 'disponible'
-    )),
-    oferta: Boolean(product.oferta || availability.some((item) => item.en_oferta)),
-    descripcion: product.local?.descripcion || product.descripcion || '',
-    precioUSD: product.precioUSD || formatPrice(product.precio_usd ?? storeWithPrice.precio_usd, 'USD'),
-    precioCUP: product.precioCUP || formatPrice(product.precio_cup ?? storeWithPrice.precio_cup, 'CUP'),
-    imagen: getImageUrl(product.local?.main_image || product.main_image || gallery[0]),
-    galeria: gallery.map(getImageUrl).filter(Boolean)
-  }
-}
+const categoryMenuOpen = ref(false)
+const categoryFilterRef = ref(null)
+const shareStatus = ref('')
 
 const loadCategories = async () => {
   categoryErrorMsg.value = ''
@@ -465,7 +383,8 @@ const loadProducts = async (categoryNames = []) => {
         productsById.set(String(id), product)
       }
     })
-    productosData.value = [...productsById.values(), ...productsWithoutId].map(mapProduct)
+    productosData.value = [...productsById.values(), ...productsWithoutId]
+      .map((product) => mapCatalogProduct(product, apiBaseUrl))
   } catch (error) {
     console.error('Error cargando el catálogo:', error)
     errorMsg.value = error?.data?.message || error?.message || 'No se pudieron cargar los productos.'
@@ -484,38 +403,28 @@ const markImageLoaded = (productId, hasError = false) => {
   if (hasError) imageErrorIds.value = new Set(imageErrorIds.value).add(productId)
 }
 
+const closeCategoryMenuOnOutsideClick = (event) => {
+  if (!categoryFilterRef.value?.contains(event.target)) {
+    categoryMenuOpen.value = false
+  }
+}
+
 onMounted(() => {
+  document.addEventListener('click', closeCategoryMenuOnOutsideClick)
   loadProducts()
   loadCategories()
 })
 
-const productDetailImages = computed(() => {
-  if (!selectedProduct.value) return []
-  return [...new Set([selectedProduct.value.imagen, ...selectedProduct.value.galeria].filter(Boolean))]
-})
-
 const openProductDetails = (product) => {
-  selectedProduct.value = product
-  selectedDetailImage.value = product.imagen || product.galeria[0] || ''
-  detailImageError.value = false
-  previousBodyOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
-}
-
-const selectDetailImage = (image) => {
-  selectedDetailImage.value = image
-  detailImageError.value = false
-}
-
-const closeProductDetails = () => {
-  selectedProduct.value = null
-  selectedDetailImage.value = ''
-  detailImageError.value = false
-  document.body.style.overflow = previousBodyOverflow
+  if (product.id === null || product.id === undefined) {
+    errorMsg.value = 'No se puede abrir este producto porque no tiene un identificador.'
+    return
+  }
+  navigateTo({ path: '/producto', query: { id: String(product.id) } })
 }
 
 onUnmounted(() => {
-  document.body.style.overflow = previousBodyOverflow
+  document.removeEventListener('click', closeCategoryMenuOnOutsideClick)
 })
 
 const getCategoryId = (category) => {
@@ -571,10 +480,10 @@ const categorias = computed(() => {
     visited.add(key)
     flattened.push({
       label,
-      optionLabel: `${'— '.repeat(depth)}${label}`,
       key,
       id: getCategoryId(category),
-      name: category.nombre
+      name: category.nombre,
+      depth
     })
     getCategoryChildren(category).forEach((child) => appendCategory(child, depth + 1))
   }
@@ -585,15 +494,8 @@ const categorias = computed(() => {
   roots.forEach((category) => appendCategory(category, 0))
   categoryOptions.value.forEach((category) => appendCategory(category, 0))
 
-  return [{ label: 'Todos', optionLabel: 'Todas las categorías', key: null }, ...flattened]
+  return [{ label: 'Todas las categorías', key: null, depth: 0 }, ...flattened]
 })
-
-const categoriasPadre = computed(() => categoryOptions.value
-  .filter((category) => getCategoryChildren(category).length > 0)
-  .map((category) => ({
-    label: category.nombre.trim(),
-    key: getCategoryKey(category)
-  })))
 
 const selectedCategoryScope = computed(() => {
   if (categoriaActiva.value === null) return null
@@ -621,7 +523,58 @@ const loadProductsForActiveCategory = () => {
 
 const selectCategory = (categoryKey) => {
   categoriaActiva.value = categoryKey
+  categoryMenuOpen.value = false
   loadProductsForActiveCategory()
+}
+
+const getWhatsAppUrl = (product) => {
+  const details = [
+    `Hola, quisiera consultar por ${product.nombre}.`,
+    product.precioUSD,
+    product.precioCUP
+  ].filter(Boolean).join('\n')
+  return `https://wa.me/?text=${encodeURIComponent(details)}`
+}
+
+const getExtraImageCount = (product) => {
+  const uniqueImages = new Set([product.imagen, ...product.galeria].filter(Boolean))
+  return Math.max(uniqueImages.size - (product.imagen ? 1 : 0), 0)
+}
+
+const shareProduct = async (product) => {
+  if (product.id === null || product.id === undefined) {
+    shareStatus.value = 'No se puede compartir este producto porque no tiene un identificador.'
+    return
+  }
+  const shareUrl = new URL('/producto', window.location.origin)
+  shareUrl.searchParams.set('id', String(product.id))
+  const shareData = {
+    title: product.nombre,
+    text: [
+      `Mira este producto: ${product.nombre}`,
+      product.precioUSD,
+      product.precioCUP
+    ].filter(Boolean).join('\n'),
+    url: shareUrl.toString()
+  }
+
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData)
+    } else {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('El navegador no permite compartir ni copiar enlaces.')
+      }
+      await navigator.clipboard.writeText(`${shareData.text}\n${shareData.url}`)
+    }
+    shareStatus.value = navigator.share
+      ? `Producto compartido: ${product.nombre}`
+      : `Enlace copiado: ${product.nombre}`
+  } catch (error) {
+    if (error?.name === 'AbortError') return
+    console.error('Error compartiendo el producto:', error)
+    shareStatus.value = 'No se pudo compartir el producto.'
+  }
 }
 
 // Función para aplicar la búsqueda
