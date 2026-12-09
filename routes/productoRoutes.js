@@ -11,9 +11,8 @@ const authenticate = require('../helpers/authenticate');
  *       Consulta el catálogo de Abacus sin filtros, reúne sus páginas y aplica
  *       localmente los filtros recibidos. `nombre` y `codigo` buscan
  *       coincidencias parciales sin distinguir mayúsculas. `categoria` acepta
- *       varios términos separados por `;` y busca coincidencias parciales en
- *       los nombres de las categorías locales asociadas al producto; basta
- *       con que coincida una. `id_tienda` y los límites de cantidad se
+ *       varios términos separados por `;` y exige que el producto coincida
+ *       con todos. `id_tienda` y los límites de cantidad se
  *       aplican sobre la misma tienda.
  *       `estado` y `descripcion` filtran los datos locales de este servicio.
  *       El estado `Disponible` se devuelve como `Agotado` cuando la tienda
@@ -39,10 +38,11 @@ const authenticate = require('../helpers/authenticate');
  *       - in: query
  *         name: categoria
  *         description: >
- *           Uno o varios términos separados por `;`. Cada término filtra
- *           localmente por coincidencia parcial, sin distinguir mayúsculas,
- *           en el nombre de categoría. También incluye productos asignados a
- *           las subcategorías de las categorías coincidentes.
+ *           Uno o varios términos separados por `;`; el producto debe
+ *           coincidir con todos. Cada término filtra localmente por
+ *           coincidencia parcial, sin distinguir mayúsculas, en el nombre de
+ *           categoría. También incluye sus subcategorías y categorías padre,
+ *           a cualquier profundidad.
  *         schema: { type: string }
  *       - in: query
  *         name: esvendible
