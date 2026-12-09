@@ -38,68 +38,81 @@
       </div>
     </div>
 
-    <!-- Filtro desplegable de categorías -->
+    <!-- Categorías padre y sus subcategorías -->
     <div class="relative z-20 mb-10 flex flex-col items-center">
-      <div ref="categoryFilterRef" class="flex w-full max-w-5xl flex-col items-center" @keydown.esc="categoryMenuOpen = false">
-        <button
-          type="button"
-          class="flex w-full max-w-md items-center justify-between rounded-xl border border-gray-700 bg-gray-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-green-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-          aria-controls="category-menu"
-          :aria-expanded="categoryMenuOpen"
-          @click="categoryMenuOpen = !categoryMenuOpen"
-        >
-          <span class="inline-flex items-center gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M7 12h10m-7 6h4" />
-            </svg>
-            Categorías
-            <span
-              v-if="categoriaActiva !== null"
-              class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-green-500 px-1.5 text-xs font-bold text-gray-950"
-              aria-label="1 categoría seleccionada"
-            >
-              1
-            </span>
-          </span>
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400 transition-transform" :class="{ 'rotate-180': categoryMenuOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7" />
-          </svg>
-        </button>
-
-        <div
-          v-if="categoryMenuOpen"
-          id="category-menu"
-          class="mt-3 grid w-full grid-cols-2 gap-2 rounded-xl border border-gray-700 bg-gray-900 p-3 shadow-xl sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-          role="group"
-          aria-label="Categorías y subcategorías"
-        >
-          <button
-            v-for="category in categorias"
-            :key="category.key ?? 'todos'"
-            type="button"
-            :aria-pressed="categoriaActiva === category.key"
+      <div class="w-full max-w-5xl">
+        <div class="flex flex-wrap justify-center gap-2 md:gap-3" role="radiogroup" aria-label="Categorías principales">
+          <label
+            v-for="category in categoriasPadre"
+            :key="category.key"
+            class="relative flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-green-500 focus-within:ring-offset-2 focus-within:ring-offset-gray-950"
             :class="[
-              'flex min-h-10 items-center justify-center gap-2 rounded-full border px-3 py-2 text-center text-sm font-medium transition-colors',
-              categoriaActiva === category.key
+              categoriaPadreActiva === category.key
                 ? 'border-green-500 bg-green-500 text-gray-950 shadow-[0_0_15px_rgba(74,222,128,0.2)]'
-                : 'border-gray-700 bg-gray-800/70 text-gray-300 hover:border-green-500 hover:text-green-300'
+                : 'border-gray-700 bg-gray-900 text-gray-300 hover:border-green-500 hover:text-green-300'
             ]"
-            @click="selectCategory(category.key)"
           >
-            <span class="truncate">{{ category.label }}</span>
-            <svg
-              v-if="categoriaActiva === category.key"
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4 shrink-0"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5 12 4 4L19 6" />
-            </svg>
-          </button>
+            <input
+              type="checkbox"
+              class="peer sr-only"
+              role="radio"
+              :value="category.key"
+              :checked="categoriaPadreActiva === category.key"
+              :aria-checked="categoriaPadreActiva === category.key"
+              :aria-controls="categoriaPadreActiva === category.key ? 'subcategory-list' : undefined"
+              @change="toggleParentCategory(category)"
+            />
+            <span>{{ category.label }}</span>
+          </label>
         </div>
+
+        <Transition name="category-panel" mode="out-in">
+          <div
+            v-if="categoriaPadreActiva !== null"
+            :key="categoriaPadreActiva"
+            id="subcategory-list"
+            class="mt-4 overflow-hidden"
+            role="group"
+            :aria-label="`Subcategorías de ${categoriaPadreActivaLabel}`"
+          >
+            <div class="rounded-xl border border-gray-800 bg-gray-900/70 p-4">
+              <p class="mb-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Subcategorías
+              </p>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  :aria-pressed="subcategoriasSeleccionadas.size === 0"
+                  :class="[
+                    'min-h-10 rounded-full border px-3 py-1.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500',
+                    subcategoriasSeleccionadas.size === 0
+                      ? 'border-green-500/70 bg-green-500/15 text-green-300'
+                      : 'border-gray-700 bg-gray-800/70 text-gray-300 hover:border-green-500 hover:text-green-300'
+                  ]"
+                  @click="clearSubcategorySelection"
+                >
+                  Todos
+                </button>
+                <button
+                  v-for="category in subcategoriasActivas"
+                  :key="category.key"
+                  type="button"
+                  :aria-pressed="subcategoriasSeleccionadas.has(category.key)"
+                  :style="{ marginInlineStart: `${category.depth * 0.75}rem` }"
+                  :class="[
+                    'min-h-10 rounded-full border px-3 py-1.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500',
+                    subcategoriasSeleccionadas.has(category.key)
+                      ? 'border-green-500/70 bg-green-500/15 text-green-300'
+                      : 'border-gray-700 bg-gray-800/70 text-gray-300 hover:border-green-500 hover:text-green-300'
+                  ]"
+                  @click="toggleSubcategory(category)"
+                >
+                  {{ category.label }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </Transition>
       </div>
       <p v-if="categoryErrorMsg" class="mt-3 text-center text-sm text-red-300" role="alert">
         {{ categoryErrorMsg }}
@@ -309,7 +322,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { mapCatalogProduct, normalizeCategory } from '~/utils/catalog-product'
 
 useHead({
@@ -328,9 +341,8 @@ const loadedImageIds = ref(new Set())
 const imageErrorIds = ref(new Set())
 const busqueda = ref('')
 const filtroActivo = ref('')
-const categoriaActiva = ref(null)
-const categoryMenuOpen = ref(false)
-const categoryFilterRef = ref(null)
+const categoriaPadreActiva = ref(null)
+const subcategoriasSeleccionadas = ref(new Set())
 const shareStatus = ref('')
 
 const loadCategories = async () => {
@@ -363,19 +375,16 @@ const loadProducts = async (categoryNames = []) => {
 
   try {
     const categoriesToLoad = [...new Set(categoryNames.filter(Boolean))]
-    const requests = categoriesToLoad.length ? categoriesToLoad : [null]
-    const responses = await Promise.all(requests.map((categoryName) => {
-      const params = new URLSearchParams({ limit: '1000', page: '1' })
-      if (categoryName) params.set('categoria', categoryName)
-      return $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
-    }))
-    if (responses.some((response) => !Array.isArray(response?.data))) {
+    const params = new URLSearchParams({ limit: '1000', page: '1' })
+    if (categoriesToLoad.length) params.set('categoria', categoriesToLoad.join(';'))
+    const response = await $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
+    if (!Array.isArray(response?.data)) {
       throw new Error('La respuesta del catálogo no tiene el formato esperado.')
     }
 
     const productsById = new Map()
     const productsWithoutId = []
-    responses.flatMap((response) => response.data).forEach((product) => {
+    response.data.forEach((product) => {
       const id = product.id_servicio ?? product.id
       if (id === null || id === undefined) {
         productsWithoutId.push(product)
@@ -403,14 +412,7 @@ const markImageLoaded = (productId, hasError = false) => {
   if (hasError) imageErrorIds.value = new Set(imageErrorIds.value).add(productId)
 }
 
-const closeCategoryMenuOnOutsideClick = (event) => {
-  if (!categoryFilterRef.value?.contains(event.target)) {
-    categoryMenuOpen.value = false
-  }
-}
-
 onMounted(() => {
-  document.addEventListener('click', closeCategoryMenuOnOutsideClick)
   loadProducts()
   loadCategories()
 })
@@ -422,10 +424,6 @@ const openProductDetails = (product) => {
   }
   navigateTo({ path: '/producto', query: { id: String(product.id) } })
 }
-
-onUnmounted(() => {
-  document.removeEventListener('click', closeCategoryMenuOnOutsideClick)
-})
 
 const getCategoryId = (category) => {
   if (typeof category === 'number' || (typeof category === 'string' && /^\d+$/.test(category.trim()))) {
@@ -469,7 +467,7 @@ const getCategoryChildren = (category) => {
   return [...children.values()]
 }
 
-const categorias = computed(() => {
+const categoryTree = computed(() => {
   const visited = new Set()
   const flattened = []
   const appendCategory = (category, depth) => {
@@ -494,36 +492,75 @@ const categorias = computed(() => {
   roots.forEach((category) => appendCategory(category, 0))
   categoryOptions.value.forEach((category) => appendCategory(category, 0))
 
-  return [{ label: 'Todas las categorías', key: null, depth: 0 }, ...flattened]
+  return flattened
 })
 
-const selectedCategoryScope = computed(() => {
-  if (categoriaActiva.value === null) return null
-  const selected = categorias.value.find((category) => category.key === categoriaActiva.value)
-  if (!selected) return { queryNames: [] }
+const categoriasPadre = computed(() => categoryTree.value.filter((category) => category.depth === 0))
 
-  const queryNames = new Set()
-  const visit = (category, visited) => {
-    const key = getCategoryKey(category)
-    if (visited.has(key)) return
-    visited.add(key)
-    if (category.nombre) queryNames.add(category.nombre.trim())
-    getCategoryChildren(category).forEach((child) => visit(child, visited))
+const categoriaPadreActivaLabel = computed(() => (
+  categoriasPadre.value.find((category) => category.key === categoriaPadreActiva.value)?.label || ''
+))
+
+const subcategoriasActivas = computed(() => {
+  const parent = categoryTree.value.find((category) => category.key === categoriaPadreActiva.value)
+  if (!parent) return []
+
+  const parentCategory = categoryOptions.value.find((category) => getCategoryKey(category) === parent.key)
+  if (!parentCategory) return []
+
+  const descendants = []
+  const visited = new Set([parent.key])
+  const appendChildren = (category, depth) => {
+    getCategoryChildren(category).forEach((child) => {
+      const key = getCategoryKey(child)
+      if (visited.has(key)) return
+      visited.add(key)
+      descendants.push({
+        label: String(child.nombre || '').trim(),
+        name: String(child.nombre || '').trim(),
+        key,
+        depth
+      })
+      appendChildren(child, depth + 1)
+    })
   }
-  const selectedCategory = selected.id === null || selected.id === undefined
-    ? categoryOptions.value.find((category) => `name:${normalizeCategory(category.nombre)}` === selected.key)
-    : categoryOptions.value.find((category) => String(getCategoryId(category)) === String(selected.id))
-  if (selectedCategory) visit(selectedCategory, new Set())
-  return { queryNames: [...queryNames] }
+  appendChildren(parentCategory, 0)
+  return descendants
+})
+
+const selectedCategoryNames = computed(() => {
+  const selectedParent = categoryTree.value.find((category) => category.key === categoriaPadreActiva.value)
+  if (!selectedParent) return []
+
+  const selectedNames = [
+    selectedParent.name,
+    ...subcategoriasActivas.value
+      .filter((category) => subcategoriasSeleccionadas.value.has(category.key))
+      .map((category) => category.name)
+  ]
+  return [...new Set(selectedNames.map((name) => String(name || '').trim()).filter(Boolean))]
 })
 
 const loadProductsForActiveCategory = () => {
-  loadProducts(selectedCategoryScope.value?.queryNames || [])
+  loadProducts(selectedCategoryNames.value)
 }
 
-const selectCategory = (categoryKey) => {
-  categoriaActiva.value = categoryKey
-  categoryMenuOpen.value = false
+const toggleParentCategory = (category) => {
+  categoriaPadreActiva.value = categoriaPadreActiva.value === category.key ? null : category.key
+  subcategoriasSeleccionadas.value = new Set()
+  loadProductsForActiveCategory()
+}
+
+const toggleSubcategory = (category) => {
+  const selected = new Set(subcategoriasSeleccionadas.value)
+  if (selected.has(category.key)) selected.delete(category.key)
+  else selected.add(category.key)
+  subcategoriasSeleccionadas.value = selected
+  loadProductsForActiveCategory()
+}
+
+const clearSubcategorySelection = () => {
+  subcategoriasSeleccionadas.value = new Set()
   loadProductsForActiveCategory()
 }
 
@@ -593,3 +630,27 @@ const productosFiltrados = computed(() => {
   })
 })
 </script>
+
+<style scoped>
+.category-panel-enter-active,
+.category-panel-leave-active {
+  max-height: 50rem;
+  opacity: 1;
+  transform: translateY(0);
+  transition: max-height 300ms ease, opacity 200ms ease, transform 200ms ease;
+}
+
+.category-panel-enter-from,
+.category-panel-leave-to {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-0.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-panel-enter-active,
+  .category-panel-leave-active {
+    transition: none;
+  }
+}
+</style>
