@@ -77,6 +77,9 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
           filters[key] = query[key].trim() || null;
         }
       }
+      filters.categorias = filters.categoria
+        ? filters.categoria.split(';').map((categoria) => categoria.trim()).filter(Boolean)
+        : [];
 
       if (filters.estado && !ESTADOS_VALIDOS.includes(filters.estado)) {
         errors.push('estado debe ser "Disponible", "Agotado" o "No Visible"');
@@ -236,7 +239,7 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
       const matchesText = (value, term) =>
         typeof value === 'string' && value.toLowerCase().includes(term.toLowerCase());
       const matchingCategoryIds = new Set();
-      if (filters.categoria) {
+      if (filters.categorias.length > 0) {
         const categoryTree = await Categoria.findAll({
           attributes: ['id_categoria', 'nombre'],
           include: [{
@@ -256,7 +259,7 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
         ]));
         const pending = [];
         for (const [id, categoria] of categoryById) {
-          if (matchesText(categoria.nombre, filters.categoria)) {
+          if (filters.categorias.some((term) => matchesText(categoria.nombre, term))) {
             matchingCategoryIds.add(id);
             pending.push(id);
           }
@@ -303,13 +306,13 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
         }
 
         const local = producto.local;
-        if (filters.estado || filters.descripcion || filters.categoria) {
+        if (filters.estado || filters.descripcion || filters.categorias.length > 0) {
           if (!local) return false;
           const categorias = Array.isArray(local.categorias) ? local.categorias : [];
           const disponiblesTienda = Array.isArray(local.disponibles_tienda)
             ? local.disponibles_tienda
             : [];
-          if (filters.categoria &&
+          if (filters.categorias.length > 0 &&
             !categorias.some((categoria) =>
               categoria && matchingCategoryIds.has(Number(categoria.id_categoria)))) {
             return false;
