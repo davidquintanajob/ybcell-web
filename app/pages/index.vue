@@ -439,6 +439,18 @@ const getCategoryKey = (category) => {
     : `id:${id}`
 }
 
+const getCategoryRelations = (category, relationName) => {
+  const relations = category?.[relationName]
+  return Array.isArray(relations) ? relations : relations ? [relations] : []
+}
+
+const getCategoryReferenceKey = (category) => {
+  const id = getCategoryId(category)
+  if (id !== null && id !== undefined) return `id:${id}`
+  const name = typeof category === 'string' ? category : category?.nombre
+  return `name:${normalizeCategory(name)}`
+}
+
 const getCategoryChildren = (category) => {
   const parentId = getCategoryId(category)
   const childrenById = new Map(categoryOptions.value.map((item) => [
@@ -454,18 +466,35 @@ const getCategoryChildren = (category) => {
     children.set(getCategoryKey(resolved), resolved)
   }
 
-  const directChildren = Array.isArray(category.subcategorias) ? category.subcategorias : []
-  directChildren.forEach(addChild)
+  getCategoryRelations(category, 'categorias_padre').forEach(addChild)
   if (parentId !== null && parentId !== undefined) {
     categoryOptions.value.forEach((candidate) => {
-      const parentIds = Array.isArray(candidate.categorias_padre)
-        ? candidate.categorias_padre.map(getCategoryId)
-        : []
+      const parentIds = getCategoryRelations(candidate, 'subcategorias').map(getCategoryId)
       if (parentIds.some((id) => String(id) === String(parentId))) addChild(candidate)
     })
   }
   return [...children.values()]
 }
+
+const otherCategories = computed(() => {
+  const relatedCategoryKeys = new Set()
+  categoryOptions.value.forEach((category) => {
+    const relations = [
+      ...getCategoryRelations(category, 'categorias_padre'),
+      ...getCategoryRelations(category, 'subcategorias')
+    ]
+    relations.forEach((relatedCategory) => {
+      relatedCategoryKeys.add(getCategoryReferenceKey(relatedCategory))
+    })
+    if (getCategoryChildren(category).length) {
+      relatedCategoryKeys.add(getCategoryReferenceKey(category))
+    }
+  })
+
+  return categoryOptions.value.filter((category) => (
+    !relatedCategoryKeys.has(getCategoryReferenceKey(category))
+  ))
+})
 
 const categoryTree = computed(() => {
   const visited = new Set()
@@ -486,11 +515,17 @@ const categoryTree = computed(() => {
     getCategoryChildren(category).forEach((child) => appendCategory(child, depth + 1))
   }
 
-  const roots = categoryOptions.value.filter((category) => (
-    !Array.isArray(category.categorias_padre) || category.categorias_padre.length === 0
-  ))
+  const roots = categoryOptions.value.filter((category) => getCategoryChildren(category).length > 0)
   roots.forEach((category) => appendCategory(category, 0))
-  categoryOptions.value.forEach((category) => appendCategory(category, 0))
+  flattened.push({
+    label: 'Otras',
+    key: 'group:otras',
+    id: null,
+    name: '',
+    depth: 0,
+    isOtherGroup: true
+  })
+  otherCategories.value.forEach((category) => appendCategory(category, 1))
 
   return flattened
 })
@@ -504,6 +539,15 @@ const categoriaPadreActivaLabel = computed(() => (
 const subcategoriasActivas = computed(() => {
   const parent = categoryTree.value.find((category) => category.key === categoriaPadreActiva.value)
   if (!parent) return []
+
+  if (parent.isOtherGroup) {
+    return otherCategories.value.map((category) => ({
+      label: String(category.nombre || '').trim(),
+      name: String(category.nombre || '').trim(),
+      key: getCategoryKey(category),
+      depth: 0
+    }))
+  }
 
   const parentCategory = categoryOptions.value.find((category) => getCategoryKey(category) === parent.key)
   if (!parentCategory) return []
@@ -531,6 +575,14 @@ const subcategoriasActivas = computed(() => {
 const selectedCategoryNames = computed(() => {
   const selectedParent = categoryTree.value.find((category) => category.key === categoriaPadreActiva.value)
   if (!selectedParent) return []
+
+  if (selectedParent.isOtherGroup) {
+    const selectedOthers = subcategoriasActivas.value.filter((category) => (
+      subcategoriasSeleccionadas.value.has(category.key)
+    ))
+    const categoriesToLoad = selectedOthers.length ? selectedOthers : subcategoriasActivas.value
+    return [...new Set(categoriesToLoad.map((category) => category.name).filter(Boolean))]
+  }
 
   const selectedNames = [
     selectedParent.name,
