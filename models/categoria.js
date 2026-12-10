@@ -11,6 +11,14 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: false,
         unique: true
+      },
+      comision: {
+        type: DataTypes.DOUBLE,
+        allowNull: true,
+        defaultValue: null,
+        validate: {
+          min: 0
+        }
       }
     },
     {

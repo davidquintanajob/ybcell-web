@@ -6,6 +6,16 @@ const parsePositiveInteger = (value) => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
+const parseCommission = (value, errors) => {
+  if (value === undefined) return { provided: false, value: null };
+  if (value === null) return { provided: true, value: null };
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    errors.push('comision debe ser un número mayor o igual que cero o null');
+    return { provided: true, value: null };
+  }
+  return { provided: true, value };
+};
+
 const parseIdList = (value, field, errors) => {
   if (value === undefined) return null;
   if (!Array.isArray(value)) {
@@ -151,6 +161,7 @@ module.exports = ({ Categoria }) => {
       return res.status(400).json({ message: 'nombre es obligatorio y debe ser una cadena' });
     }
     const errors = [];
+    const comision = parseCommission(req.body?.comision, errors);
     const subcategoriaIds = parseIdList(req.body?.subcategorias, 'subcategorias', errors);
     const padreIds = parseIdList(req.body?.categorias_padre, 'categorias_padre', errors);
     if (errors.length > 0) return res.status(400).json({ message: 'Datos inválidos', errors });
@@ -158,7 +169,7 @@ module.exports = ({ Categoria }) => {
     let transaction;
     try {
       transaction = await Categoria.sequelize.transaction();
-      const categoria = await Categoria.create({ nombre }, { transaction });
+      const categoria = await Categoria.create({ nombre, comision: comision.value }, { transaction });
       const relations = await validateRelations(
         categoria,
         subcategoriaIds,
@@ -176,6 +187,12 @@ module.exports = ({ Categoria }) => {
       if (transaction && !transaction.finished) await transaction.rollback();
       if (error.status === 400) {
         return res.status(400).json({ message: error.message });
+      }
+      if (error.name === 'SequelizeValidationError') {
+        return res.status(400).json({
+          message: 'Datos inválidos',
+          errors: error.errors.map((validationError) => validationError.message)
+        });
       }
       if (error.name === 'SequelizeUniqueConstraintError') {
         return res.status(409).json({ message: 'Ya existe una categoría con ese nombre' });
@@ -195,6 +212,7 @@ module.exports = ({ Categoria }) => {
       return res.status(400).json({ message: 'nombre es obligatorio y debe ser una cadena' });
     }
     const errors = [];
+    const comision = parseCommission(req.body?.comision, errors);
     const subcategoriaIds = parseIdList(req.body?.subcategorias, 'subcategorias', errors);
     const padreIds = parseIdList(req.body?.categorias_padre, 'categorias_padre', errors);
     if (errors.length > 0) return res.status(400).json({ message: 'Datos inválidos', errors });
@@ -213,7 +231,10 @@ module.exports = ({ Categoria }) => {
         padreIds,
         transaction
       );
-      await categoria.update({ nombre }, { transaction });
+      await categoria.update({
+        nombre,
+        ...(comision.provided ? { comision: comision.value } : {})
+      }, { transaction });
       await applyRelations(categoria, relations, subcategoriaIds, padreIds, transaction);
       await transaction.commit();
 
@@ -225,6 +246,12 @@ module.exports = ({ Categoria }) => {
       if (transaction && !transaction.finished) await transaction.rollback();
       if (error.status === 400) {
         return res.status(400).json({ message: error.message });
+      }
+      if (error.name === 'SequelizeValidationError') {
+        return res.status(400).json({
+          message: 'Datos inválidos',
+          errors: error.errors.map((validationError) => validationError.message)
+        });
       }
       if (error.name === 'SequelizeUniqueConstraintError') {
         return res.status(409).json({ message: 'Ya existe una categoría con ese nombre' });

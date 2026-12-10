@@ -8,7 +8,7 @@ const express = require('express');
  *     tags: [Categorías]
  *     responses:
  *       200:
- *         description: Lista de categorías
+ *         description: Lista de categorías, con su campo comision
  *   post:
  *     summary: Crea una categoría
  *     tags: [Categorías]
@@ -21,6 +21,12 @@ const express = require('express');
  *             required: [nombre]
  *             properties:
  *               nombre: { type: string }
+ *               comision:
+ *                 type: number
+ *                 format: double
+ *                 nullable: true
+ *                 minimum: 0
+ *                 description: Valor de comisión; si se omite, queda en null.
  *               subcategorias:
  *                 type: array
  *                 description: IDs de categorías hijas.
@@ -31,7 +37,7 @@ const express = require('express');
  *                 items: { type: integer, minimum: 1 }
  *     responses:
  *       201:
- *         description: Categoría creada
+ *         description: Categoría creada, con su campo comision
  *       400:
  *         description: Datos inválidos o una relación formaría un ciclo
  *       409:
@@ -50,7 +56,7 @@ const express = require('express');
  *         schema: { type: integer, minimum: 1 }
  *     responses:
  *       200:
- *         description: Categoría encontrada
+ *         description: Categoría encontrada, con su campo comision
  *       404:
  *         description: Categoría no encontrada
  *   put:
@@ -70,6 +76,12 @@ const express = require('express');
  *             required: [nombre]
  *             properties:
  *               nombre: { type: string }
+ *               comision:
+ *                 type: number
+ *                 format: double
+ *                 nullable: true
+ *                 minimum: 0
+ *                 description: Si se omite, se conserva el valor actual; null lo elimina.
  *               subcategorias:
  *                 type: array
  *                 description: >
@@ -84,7 +96,7 @@ const express = require('express');
  *                 items: { type: integer, minimum: 1 }
  *     responses:
  *       200:
- *         description: Categoría actualizada
+ *         description: Categoría actualizada, con su campo comision
  *       404:
  *         description: Categoría no encontrada
  *       409:

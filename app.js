@@ -23,6 +23,8 @@ const DisponibleTienda = require('./models/disponible_tienda')(sequelize, DataTy
 const Categoria        = require('./models/categoria')(sequelize, DataTypes);
 const ProductoCategoria = require('./models/producto_categoria')(sequelize, DataTypes);
 const CategoriaSubcategoria = require('./models/categoria_subcategoria')(sequelize, DataTypes);
+const Vendedor         = require('./models/vendedor')(sequelize, DataTypes);
+const VendedorCategoria = require('./models/vendedor_categoria')(sequelize, DataTypes);
 
 /* --------------------------------------------------------------------------
  * 3) Asociaciones
@@ -82,6 +84,22 @@ Categoria.belongsToMany(Categoria, {
   foreignKey: 'id_subcategoria',
   otherKey: 'id_categoria_padre',
   as: 'categorias_padre',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE'
+});
+Vendedor.belongsToMany(Categoria, {
+  through: VendedorCategoria,
+  foreignKey: 'id_vendedor',
+  otherKey: 'id_categoria',
+  as: 'categorias',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE'
+});
+Categoria.belongsToMany(Vendedor, {
+  through: VendedorCategoria,
+  foreignKey: 'id_categoria',
+  otherKey: 'id_vendedor',
+  as: 'vendedores',
   onDelete: 'CASCADE',
   onUpdate: 'CASCADE'
 });
@@ -195,6 +213,10 @@ app.use(
 app.use(
   '/categorias',
   require('./routes/categoriaRoutes')({ Categoria })
+);
+app.use(
+  '/vendedores',
+  require('./routes/vendedorRoutes')({ Vendedor, Categoria })
 );
 /* --------------------------------------------------------------------------
  * 10) 404
