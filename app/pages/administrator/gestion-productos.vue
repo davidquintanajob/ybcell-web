@@ -4,43 +4,79 @@
     <div class="max-w-7xl mx-auto">
 
       <!-- Encabezado -->
-      <div class="mb-8">
-        <h1 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">
-          Gestión de <span class="text-green-400">Productos</span>
-        </h1>
-        <p class="mt-2 text-sm text-gray-400">
-          Administra, filtra y consulta el inventario del sistema.
-        </p>
+      <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="text-3xl md:text-4xl font-extrabold text-white tracking-tight">
+            Gestión de <span class="text-green-400">Productos</span>
+          </h1>
+          <p class="mt-2 text-sm text-gray-400">
+            Administra, filtra y consulta el inventario del sistema.
+          </p>
+        </div>
+        <NuxtLink
+          to="/administrator/vendedores"
+          class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-2 font-semibold text-green-300 transition-colors hover:border-green-400 hover:bg-green-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-3.87M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-7v6m3-3h-6" />
+          </svg>
+          Gestionar vendedores
+        </NuxtLink>
       </div>
 
       <!-- Gestión de categorías -->
       <section class="bg-gray-900 border border-gray-800 rounded-2xl p-6 mb-6">
-        <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+        <div class="mb-5">
           <div>
             <h2 class="text-lg font-semibold text-white">Categorías</h2>
             <p class="mt-1 text-sm text-gray-400">Crea categorías y asígnales categorías padre o subcategorías.</p>
           </div>
-          <form class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row" @submit.prevent="saveCategory">
-            <input
-              v-model="categoryName"
-              type="text"
-              required
-              placeholder="Nombre de la categoría"
-              aria-label="Nombre de la categoría"
-              class="min-w-0 flex-1 rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-white placeholder-gray-600 focus:border-green-500 focus:outline-none sm:min-w-64"
-              :disabled="categorySaving"
-            />
+          <form
+            class="mt-4 flex w-full flex-col gap-3 sm:flex-row sm:items-start"
+            @submit.prevent="saveCategory"
+          >
+            <label class="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium text-gray-300">
+              <span class="flex min-h-5 items-center">Nombre de la categoría</span>
+              <input
+                v-model="categoryName"
+                type="text"
+                required
+                placeholder="Ej. Celulares"
+                class="h-12 min-w-0 rounded-xl border border-gray-700 bg-gray-950 px-4 text-white placeholder-gray-600 focus:border-green-500 focus:outline-none"
+                :disabled="categorySaving"
+              />
+            </label>
+            <label class="flex w-full flex-col gap-1.5 text-sm font-medium text-gray-300 sm:w-56 sm:flex-none">
+              <span class="flex min-h-5 items-center gap-1">
+                Comisión <span class="font-normal text-gray-500">(opcional)</span>
+              </span>
+              <input
+                v-model="categoryCommission"
+                type="number"
+                min="0"
+                step="any"
+                inputmode="decimal"
+                placeholder="Sin comisión"
+                aria-label="Comisión de la categoría, opcional y mayor o igual a cero"
+                :aria-invalid="!isCategoryCommissionValid"
+                class="h-12 min-w-0 rounded-xl border border-gray-700 bg-gray-950 px-4 text-white placeholder-gray-600 focus:border-green-500 focus:outline-none"
+                :disabled="categorySaving"
+              />
+              <span v-if="!isCategoryCommissionValid" class="text-xs font-normal text-red-400">
+                Introduce un número mayor o igual a cero.
+              </span>
+            </label>
             <button
               type="submit"
-              class="rounded-xl bg-green-500 px-5 py-3 font-bold text-gray-950 transition-colors hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="categorySaving || !categoryName.trim()"
+              class="h-12 shrink-0 rounded-xl bg-green-500 px-5 font-bold text-gray-950 transition-colors hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-50 sm:mt-[1.625rem]"
+              :disabled="categorySaving || !categoryName.trim() || !isCategoryCommissionValid"
             >
               {{ categorySaving ? 'Guardando...' : (editingCategoryId === null ? 'Agregar' : 'Guardar') }}
             </button>
             <button
               v-if="editingCategoryId !== null"
               type="button"
-              class="rounded-xl bg-gray-800 px-5 py-3 font-semibold text-white hover:bg-gray-700 disabled:opacity-50"
+              class="h-12 shrink-0 rounded-xl bg-gray-800 px-5 font-semibold text-white hover:bg-gray-700 disabled:opacity-50 sm:mt-[1.625rem]"
               :disabled="categorySaving"
               @click="cancelCategoryEdit"
             >
@@ -95,43 +131,65 @@
         <div v-if="categoriesLoading" class="text-sm text-gray-400" role="status">
           Cargando categorías...
         </div>
-        <div v-else-if="categorias.length" class="flex flex-wrap gap-2">
-          <div
-            v-for="category in categorias"
+        <div v-else-if="categorias.length" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <article
+            v-for="category in sortedCategories"
             :key="getCategoryId(category)"
-            class="inline-flex items-center gap-2 rounded-xl border border-gray-700 bg-gray-950 px-3 py-2"
+            tabindex="0"
+            :aria-label="`Editar categoría ${category.nombre}`"
+            class="group cursor-pointer rounded-xl border border-gray-800 bg-gray-950 p-4 transition-colors hover:border-green-500/50 hover:bg-gray-800/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+            @click="editCategory(category)"
+            @keydown.enter.self.prevent="editCategory(category)"
+            @keydown.space.self.prevent="editCategory(category)"
           >
-            <div class="min-w-0">
-              <span class="text-sm text-gray-200">{{ category.nombre }}</span>
-              <p v-if="getRelationNames(category, 'categorias_padre').length" class="text-xs text-gray-500">
-                Padres: {{ getRelationNames(category, 'categorias_padre').join(', ') }}
-              </p>
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="min-w-0 break-words text-base font-semibold text-white transition-colors group-hover:text-green-400">
+                {{ category.nombre }}
+              </h3>
+              <div class="flex shrink-0 gap-1">
+                <button
+                  type="button"
+                  class="rounded-lg p-2 text-gray-400 hover:bg-gray-800 hover:text-green-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+                  :aria-label="`Editar categoría ${category.nombre}`"
+                  title="Editar categoría"
+                  :disabled="categorySaving"
+                  @click.stop="editCategory(category)"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16.862 4.487 1.687-1.687a2.121 2.121 0 0 1 3 3l-1.687 1.687m-3-3L8.25 13.1a4 4 0 0 0-1.06 1.7L6 18l3.2-.8a4 4 0 0 0 1.7-1.06l8.612-8.613m-3-3 3 3" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg p-2 text-gray-400 hover:bg-red-500/10 hover:text-red-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                  :aria-label="`Eliminar categoría ${category.nombre}`"
+                  title="Eliminar categoría"
+                  :disabled="categorySaving"
+                  @click.stop="deleteCategory(category)"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12m-10 0 .7 12h6.6L16 7m-6-3h4l1 3H9l1-3Zm1 7v5m4-5v5" />
+                  </svg>
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              class="rounded-lg p-1 text-gray-400 hover:bg-gray-800 hover:text-green-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-              :aria-label="`Editar categoría ${category.nombre}`"
-              title="Editar categoría"
-              :disabled="categorySaving"
-              @click="editCategory(category)"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m16.862 4.487 1.687-1.687a2.121 2.121 0 0 1 3 3l-1.687 1.687m-3-3L8.25 13.1a4 4 0 0 0-1.06 1.7L6 18l3.2-.8a4 4 0 0 0 1.7-1.06l8.612-8.613m-3-3 3 3" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              class="rounded-lg p-1 text-gray-400 hover:bg-red-500/10 hover:text-red-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-              :aria-label="`Eliminar categoría ${category.nombre}`"
-              title="Eliminar categoría"
-              :disabled="categorySaving"
-              @click="deleteCategory(category)"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 7h12m-10 0 .7 12h6.6L16 7m-6-3h4l1 3H9l1-3Zm1 7v5m4-5v5" />
-              </svg>
-            </button>
-          </div>
+            <div class="mt-3 space-y-2 border-t border-gray-800 pt-3 text-sm">
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Comisión</p>
+                <p class="mt-0.5 font-semibold text-green-400">
+                  {{ formatCategoryCommission(category.comision) }}
+                </p>
+              </div>
+              <div>
+              </div>
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Subcategorías</p>
+                <p class="mt-0.5 break-words text-gray-300">
+                  {{ getCategoryChildNames(category).join(', ') || '—' }}
+                </p>
+              </div>
+            </div>
+          </article>
         </div>
         <p v-else class="text-sm text-gray-500">Aún no hay categorías registradas.</p>
       </section>
@@ -557,6 +615,7 @@ const categoriesLoading = ref(false)
 const categorySaving = ref(false)
 const categoryErrorMsg = ref('')
 const categoryName = ref('')
+const categoryCommission = ref('')
 const editingCategoryId = ref(null)
 const selectedParentIds = ref([])
 const preservedSubcategoryIds = ref([])
@@ -617,6 +676,16 @@ const availableCategories = computed(() => hierarchicalCategories.value.filter((
   String(getCategoryId(category)) !== String(editingCategoryId.value)
 )))
 
+const sortedCategories = computed(() => [...categorias.value].sort((a, b) => (
+  String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' })
+)))
+
+const isCategoryCommissionValid = computed(() => {
+  if (categoryCommission.value === '') return true
+  const commission = Number(categoryCommission.value)
+  return Number.isFinite(commission) && commission >= 0
+})
+
 const selectedParentCategories = computed(() => hierarchicalCategories.value.filter(({ category }) => (
   selectedParentIds.value.some((id) => String(id) === String(getCategoryId(category)))
 )))
@@ -640,6 +709,46 @@ const getRelationNames = (category, relation) => (
     ? category[relation].map((item) => item?.nombre).filter(Boolean)
     : []
 )
+
+const getCategoryRelations = (category, relation) => {
+  const relations = category?.[relation]
+  return Array.isArray(relations) ? relations : relations ? [relations] : []
+}
+
+const getCategoryChildNames = (category) => {
+  const parentId = getCategoryId(category)
+  const categoriesById = new Map(categorias.value.map((item) => [
+    String(getCategoryId(item)),
+    item
+  ]))
+  const children = new Map()
+  const addChild = (child) => {
+    const id = getCategoryId(child)
+    const resolved = id === null ? child : categoriesById.get(String(id)) || child
+    const resolvedId = getCategoryId(resolved)
+    const key = resolvedId === null
+      ? `name:${resolved?.nombre || ''}`
+      : `id:${resolvedId}`
+    if (resolved?.nombre) children.set(key, resolved.nombre)
+  }
+
+  getCategoryRelations(category, 'categorias_padre').forEach(addChild)
+  if (parentId !== null) {
+    categorias.value.forEach((candidate) => {
+      const parentIds = getCategoryRelations(candidate, 'subcategorias').map(getCategoryId)
+      if (parentIds.some((id) => String(id) === String(parentId))) addChild(candidate)
+    })
+  }
+  return [...children.values()]
+}
+
+const formatCategoryCommission = (commission) => {
+  if (commission === null || commission === undefined) return 'Sin comisión'
+  const value = Number(commission)
+  return Number.isFinite(value)
+    ? value.toLocaleString('es-CU', { maximumFractionDigits: 10 })
+    : '—'
+}
 
 const getProductCategories = (product) => {
   const productCategories = Array.isArray(product.categorias)
@@ -722,6 +831,10 @@ const loadCategories = async () => {
 const saveCategory = async () => {
   const name = categoryName.value.trim()
   if (!name) return
+  if (!isCategoryCommissionValid.value) {
+    categoryErrorMsg.value = 'La comisión debe ser un número mayor o igual a cero.'
+    return
+  }
 
   categorySaving.value = true
   categoryErrorMsg.value = ''
@@ -736,12 +849,14 @@ const saveCategory = async () => {
         headers: authHeaders(),
         body: {
           nombre: name,
+          comision: categoryCommission.value === '' ? null : Number(categoryCommission.value),
           subcategorias: preservedSubcategoryIds.value.map(Number).filter(Number.isFinite),
           categorias_padre: selectedParentIds.value.map(Number).filter(Number.isFinite)
         }
       }
     )
     categoryName.value = ''
+    categoryCommission.value = ''
     editingCategoryId.value = null
     selectedParentIds.value = []
     preservedSubcategoryIds.value = []
@@ -761,6 +876,7 @@ const saveCategory = async () => {
 const editCategory = (category) => {
   editingCategoryId.value = getCategoryId(category)
   categoryName.value = category.nombre
+  categoryCommission.value = category.comision == null ? '' : String(category.comision)
   selectedParentIds.value = (Array.isArray(category.categorias_padre) ? category.categorias_padre : [])
     .map(getCategoryId)
     .filter((id) => id !== null && id !== undefined)
@@ -773,6 +889,7 @@ const editCategory = (category) => {
 const cancelCategoryEdit = () => {
   editingCategoryId.value = null
   categoryName.value = ''
+  categoryCommission.value = ''
   selectedParentIds.value = []
   preservedSubcategoryIds.value = []
   categoryErrorMsg.value = ''

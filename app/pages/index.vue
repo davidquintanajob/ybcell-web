@@ -259,8 +259,7 @@
             <div class="mt-auto flex flex-col items-start justify-between gap-2 border-t border-gray-800 pt-3 md:flex-row md:items-center md:pt-4">
               <!-- Precios: USD y CUP -->
               <div class="flex flex-col">
-                <span class="text-lg font-bold leading-none text-blue-400 md:text-2xl">{{ producto.precioUSD }}</span>
-                <span class="text-xs font-medium text-gray-500 md:text-sm">{{ producto.precioCUP }}</span>
+                <span class="text-lg font-bold leading-none text-blue-400 md:text-2xl">{{ producto.precioCUP }}</span>
               </div>
             
               <span class="mt-2 w-full rounded-lg bg-gray-800 px-3 py-1.5 text-center text-[10px] font-semibold text-gray-300 transition-colors group-hover:bg-green-500 group-hover:text-gray-950 md:mt-0 md:w-auto md:px-4 md:py-2 md:text-sm">
