@@ -62,6 +62,17 @@ export const mapCatalogProduct = (product, apiBaseUrl) => {
         : category?.nombre || category?.categoria?.nombre || ''
     ).trim())
     .filter(Boolean)
+  const categoryReferences = productCategories.map((category) => {
+    const id = getAssignedCategoryId(category)
+    const name = String(
+      typeof category === 'string' && !/^\d+$/.test(category.trim())
+        ? category
+        : category?.nombre || category?.categoria?.nombre || ''
+    ).trim()
+    return id !== null && id !== undefined
+      ? { id_categoria: id, nombre: name }
+      : name
+  }).filter(Boolean)
   const legacyCategory = String(
     product.categoria?.nombre ||
     (typeof product.categoria === 'string' ? product.categoria : '')
@@ -73,6 +84,7 @@ export const mapCatalogProduct = (product, apiBaseUrl) => {
     nombre: product.nombre || '',
     categoria: categories[0],
     categorias: categories,
+    categoriasReferencia: categoryReferences,
     disponible: availability.some((item) => (
       String(item?.estado || '').trim().toLowerCase() === 'disponible'
     )),

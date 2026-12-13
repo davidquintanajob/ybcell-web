@@ -27,12 +27,12 @@
             {{ editingSellerId === null ? 'Agregar vendedor' : 'Editar vendedor' }}
           </h2>
           <p class="mt-1 text-sm text-gray-400">
-            El nombre, teléfono y URL son obligatorios. Puedes relacionar una o varias categorías.
+            El nombre y teléfono son obligatorios. El enlace se genera automáticamente. Puedes relacionar una o varias categorías.
           </p>
         </div>
 
         <form class="space-y-5" @submit.prevent="saveSeller">
-          <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <label class="flex flex-col gap-1.5 text-sm font-medium text-gray-300">
               Nombre
               <input
@@ -53,17 +53,6 @@
                 required
                 autocomplete="tel"
                 placeholder="Ej. 56242671"
-                class="h-12 w-full rounded-xl border border-gray-700 bg-gray-950 px-4 text-white placeholder-gray-600 focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
-                :disabled="saving"
-              />
-            </label>
-            <label class="flex flex-col gap-1.5 text-sm font-medium text-gray-300">
-              URL
-              <input
-                v-model.trim="form.url"
-                type="text"
-                required
-                placeholder="URL del vendedor"
                 class="h-12 w-full rounded-xl border border-gray-700 bg-gray-950 px-4 text-white placeholder-gray-600 focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
                 :disabled="saving"
               />
@@ -151,9 +140,6 @@
                       </svg>
                     </span>
                     <span class="min-w-0 flex-1 truncate">{{ category.nombre }}</span>
-                    <span class="shrink-0 text-xs text-green-400">
-                      {{ formatCommission(category.comision) }}
-                    </span>
                   </button>
                 </div>
               </div>
@@ -193,7 +179,7 @@
             <button
               type="submit"
               class="min-h-11 rounded-xl bg-green-500 px-5 py-2 font-bold text-gray-950 transition-colors hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="saving || !form.nombre || !form.num_telefono || !form.url"
+              :disabled="saving || !form.nombre || !form.num_telefono"
             >
               {{ saving ? 'Guardando...' : (editingSellerId === null ? 'Crear vendedor' : 'Guardar cambios') }}
             </button>
@@ -362,7 +348,24 @@
                 </svg>
                 {{ seller.num_telefono }}
               </p>
-              <p class="mt-1 break-all text-sm text-blue-300">{{ seller.url }}</p>
+              <div class="mt-2 flex flex-wrap items-center gap-2">
+                <a
+                  :href="getSellerShareUrl(seller)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="break-all text-sm text-blue-300 underline decoration-blue-300/40 underline-offset-2 hover:text-blue-200"
+                >
+                  {{ getSellerShareUrl(seller) }}
+                </a>
+                <button
+                  type="button"
+                  class="min-h-9 rounded-lg border border-gray-700 px-3 py-1 text-xs font-semibold text-gray-300 transition-colors hover:border-green-500 hover:text-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+                  :disabled="saving"
+                  @click="copySellerLink(seller)"
+                >
+                  Copiar enlace
+                </button>
+              </div>
             </div>
             <div class="flex shrink-0 gap-1">
               <button
@@ -393,7 +396,7 @@
           </div>
 
           <div class="mt-4 border-t border-gray-800 pt-4">
-            <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Categorías y comisión</h3>
+            <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Categorías</h3>
             <div v-if="getSellerCategories(seller).length" class="flex flex-wrap gap-2">
               <span
                 v-for="category in getSellerCategories(seller)"
@@ -401,7 +404,6 @@
                 class="inline-flex max-w-full items-center gap-2 rounded-full border border-green-500/20 bg-green-500/10 px-3 py-1.5 text-xs"
               >
                 <span class="break-words font-medium text-green-300">{{ category.nombre }}</span>
-                <span class="shrink-0 text-gray-300">{{ formatCommission(category.comision) }}</span>
               </span>
             </div>
             <p v-else class="text-sm text-gray-500">Sin categorías relacionadas.</p>
@@ -411,6 +413,9 @@
       <div v-else-if="!loading" class="rounded-2xl border border-gray-800 bg-gray-900 px-4 py-16 text-center">
         <p class="text-gray-400">No se encontraron vendedores con los filtros aplicados.</p>
       </div>
+      <p v-if="copyStatus" class="mt-4 text-center text-sm text-gray-300" role="status" aria-live="polite">
+        {{ copyStatus }}
+      </p>
 
       <nav
         v-if="pagination && pagination.totalPages > 1"
@@ -458,6 +463,7 @@ const categoriesLoading = ref(false)
 const saving = ref(false)
 const advancedFiltersOpen = ref(false)
 const categoryPicker = ref(null)
+const copyStatus = ref('')
 const categoryPickerOpen = ref(false)
 const categorySearch = ref('')
 const errorMsg = ref('')
@@ -467,7 +473,6 @@ const editingSellerId = ref(null)
 const form = reactive({
   nombre: '',
   num_telefono: '',
-  url: '',
   is_oficial: false,
   categoryIds: []
 })
@@ -550,6 +555,23 @@ const closeCategoryPickerOnFocusOut = (event) => {
 
 const getSellerId = (seller) => seller?.id_vendedor ?? seller?.id
 const isSellerOfficial = (seller) => seller?.is_oficial === true
+const getSellerShareUrl = (seller) => new URL(`/${encodeURIComponent(String(seller.url || ''))}`, window.location.origin).toString()
+
+const copySellerLink = async (seller) => {
+  try {
+    await navigator.clipboard.writeText(getSellerShareUrl(seller))
+    copyStatus.value = `Enlace de ${seller.nombre} copiado.`
+  } catch (error) {
+    console.error('Error copiando el enlace del vendedor:', error)
+    copyStatus.value = 'No se pudo copiar el enlace. Comprueba los permisos del navegador.'
+  }
+}
+
+const generateSellerCode = () => {
+  const randomCode = globalThis.crypto?.randomUUID?.()
+    || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  return `vendedor-${randomCode.replace(/[^a-zA-Z0-9-]/g, '')}`
+}
 
 const getToken = () => {
   if (!import.meta.client) return null
@@ -635,14 +657,6 @@ const loadSellers = async (page = 1) => {
   }
 }
 
-const formatCommission = (commission) => {
-  if (commission === null || commission === undefined) return 'Sin comisión'
-  const value = Number(commission)
-  return Number.isFinite(value)
-    ? `Comisión: ${value.toLocaleString('es-CU', { maximumFractionDigits: 10 })}`
-    : 'Comisión: —'
-}
-
 const getSellerCategories = (seller) => {
   const sellerCategories = Array.isArray(seller?.categorias) ? seller.categorias : []
   const resolvedCategories = sellerCategories.map((sellerCategory) => {
@@ -657,10 +671,7 @@ const getSellerCategories = (seller) => {
 
     return {
       key: categoryId === null ? `name:${sellerCategoryName}` : `id:${categoryId}`,
-      nombre: category?.nombre || sellerCategoryName || `Categoría ${categoryId}`,
-      comision: category && category.comision !== undefined
-        ? category.comision
-        : sellerCategory?.comision
+      nombre: category?.nombre || sellerCategoryName || `Categoría ${categoryId}`
     }
   })
 
@@ -682,7 +693,6 @@ const resetFilters = () => {
 const resetForm = () => {
   form.nombre = ''
   form.num_telefono = ''
-  form.url = ''
   form.is_oficial = false
   form.categoryIds = []
   categorySearch.value = ''
@@ -695,7 +705,6 @@ const editSeller = (seller) => {
   editingSellerId.value = getSellerId(seller)
   form.nombre = String(seller.nombre || '')
   form.num_telefono = String(seller.num_telefono || '')
-  form.url = String(seller.url || '')
   form.is_oficial = isSellerOfficial(seller)
   categorySearch.value = ''
   categoryPickerOpen.value = false
@@ -717,9 +726,8 @@ const cancelEdit = () => resetForm()
 const saveSeller = async () => {
   const name = form.nombre.trim()
   const phone = form.num_telefono.trim()
-  const url = form.url.trim()
-  if (!name || !phone || !url) {
-    formErrorMsg.value = 'Nombre, número de teléfono y URL son obligatorios.'
+  if (!name || !phone) {
+    formErrorMsg.value = 'Nombre y número de teléfono son obligatorios.'
     return
   }
 
@@ -730,6 +738,12 @@ const saveSeller = async () => {
     const categoriesPayload = [...new Set(form.categoryIds)]
       .map(Number)
       .filter(Number.isFinite)
+    const selectedSeller = isEditing
+      ? sellers.value.find((seller) => String(getSellerId(seller)) === String(editingSellerId.value))
+      : null
+    const url = isEditing
+      ? String(selectedSeller?.url || '').trim() || generateSellerCode()
+      : generateSellerCode()
     await $fetch(
       isEditing
         ? `${apiBaseUrl}/vendedores/${encodeURIComponent(editingSellerId.value)}`
@@ -747,6 +761,7 @@ const saveSeller = async () => {
       }
     )
     resetForm()
+    copyStatus.value = ''
     await loadSellers(pagination.value?.currentPage || 1)
   } catch (error) {
     if (await handleAuthError(error)) return

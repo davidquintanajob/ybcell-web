@@ -46,30 +46,10 @@
                 :disabled="categorySaving"
               />
             </label>
-            <label class="flex w-full flex-col gap-1.5 text-sm font-medium text-gray-300 sm:w-56 sm:flex-none">
-              <span class="flex min-h-5 items-center gap-1">
-                Comisión <span class="font-normal text-gray-500">(opcional)</span>
-              </span>
-              <input
-                v-model="categoryCommission"
-                type="number"
-                min="0"
-                step="any"
-                inputmode="decimal"
-                placeholder="Sin comisión"
-                aria-label="Comisión de la categoría, opcional y mayor o igual a cero"
-                :aria-invalid="!isCategoryCommissionValid"
-                class="h-12 min-w-0 rounded-xl border border-gray-700 bg-gray-950 px-4 text-white placeholder-gray-600 focus:border-green-500 focus:outline-none"
-                :disabled="categorySaving"
-              />
-              <span v-if="!isCategoryCommissionValid" class="text-xs font-normal text-red-400">
-                Introduce un número mayor o igual a cero.
-              </span>
-            </label>
             <button
               type="submit"
               class="h-12 shrink-0 rounded-xl bg-green-500 px-5 font-bold text-gray-950 transition-colors hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-50 sm:mt-[1.625rem]"
-              :disabled="categorySaving || !categoryName.trim() || !isCategoryCommissionValid"
+              :disabled="categorySaving || !categoryName.trim()"
             >
               {{ categorySaving ? 'Guardando...' : (editingCategoryId === null ? 'Agregar' : 'Guardar') }}
             </button>
@@ -174,14 +154,6 @@
               </div>
             </div>
             <div class="mt-3 space-y-2 border-t border-gray-800 pt-3 text-sm">
-              <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Comisión</p>
-                <p class="mt-0.5 font-semibold text-green-400">
-                  {{ formatCategoryCommission(category.comision) }}
-                </p>
-              </div>
-              <div>
-              </div>
               <div>
                 <p class="text-xs font-medium uppercase tracking-wide text-gray-500">Subcategorías</p>
                 <p class="mt-0.5 break-words text-gray-300">
@@ -615,7 +587,6 @@ const categoriesLoading = ref(false)
 const categorySaving = ref(false)
 const categoryErrorMsg = ref('')
 const categoryName = ref('')
-const categoryCommission = ref('')
 const editingCategoryId = ref(null)
 const selectedParentIds = ref([])
 const preservedSubcategoryIds = ref([])
@@ -680,12 +651,6 @@ const sortedCategories = computed(() => [...categorias.value].sort((a, b) => (
   String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', { sensitivity: 'base' })
 )))
 
-const isCategoryCommissionValid = computed(() => {
-  if (categoryCommission.value === '') return true
-  const commission = Number(categoryCommission.value)
-  return Number.isFinite(commission) && commission >= 0
-})
-
 const selectedParentCategories = computed(() => hierarchicalCategories.value.filter(({ category }) => (
   selectedParentIds.value.some((id) => String(id) === String(getCategoryId(category)))
 )))
@@ -740,14 +705,6 @@ const getCategoryChildNames = (category) => {
     })
   }
   return [...children.values()]
-}
-
-const formatCategoryCommission = (commission) => {
-  if (commission === null || commission === undefined) return 'Sin comisión'
-  const value = Number(commission)
-  return Number.isFinite(value)
-    ? value.toLocaleString('es-CU', { maximumFractionDigits: 10 })
-    : '—'
 }
 
 const getProductCategories = (product) => {
@@ -831,10 +788,6 @@ const loadCategories = async () => {
 const saveCategory = async () => {
   const name = categoryName.value.trim()
   if (!name) return
-  if (!isCategoryCommissionValid.value) {
-    categoryErrorMsg.value = 'La comisión debe ser un número mayor o igual a cero.'
-    return
-  }
 
   categorySaving.value = true
   categoryErrorMsg.value = ''
@@ -849,14 +802,12 @@ const saveCategory = async () => {
         headers: authHeaders(),
         body: {
           nombre: name,
-          comision: categoryCommission.value === '' ? null : Number(categoryCommission.value),
           subcategorias: preservedSubcategoryIds.value.map(Number).filter(Number.isFinite),
           categorias_padre: selectedParentIds.value.map(Number).filter(Number.isFinite)
         }
       }
     )
     categoryName.value = ''
-    categoryCommission.value = ''
     editingCategoryId.value = null
     selectedParentIds.value = []
     preservedSubcategoryIds.value = []
@@ -876,7 +827,6 @@ const saveCategory = async () => {
 const editCategory = (category) => {
   editingCategoryId.value = getCategoryId(category)
   categoryName.value = category.nombre
-  categoryCommission.value = category.comision == null ? '' : String(category.comision)
   selectedParentIds.value = (Array.isArray(category.categorias_padre) ? category.categorias_padre : [])
     .map(getCategoryId)
     .filter((id) => id !== null && id !== undefined)
@@ -889,7 +839,6 @@ const editCategory = (category) => {
 const cancelCategoryEdit = () => {
   editingCategoryId.value = null
   categoryName.value = ''
-  categoryCommission.value = ''
   selectedParentIds.value = []
   preservedSubcategoryIds.value = []
   categoryErrorMsg.value = ''

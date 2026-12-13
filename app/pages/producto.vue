@@ -1,7 +1,7 @@
 <template>
   <div class="container mx-auto px-4 py-8 md:py-12">
     <NuxtLink
-      to="/"
+      :to="sellerLandingUrl"
       class="group mb-8 inline-flex items-center gap-2 rounded-full border border-gray-700 bg-gray-900 px-5 py-2.5 text-gray-300 shadow-sm transition-all hover:bg-gray-800 hover:text-green-400 hover:shadow-[0_0_15px_rgba(74,222,128,0.2)]"
     >
       <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transition-transform group-hover:-translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -147,11 +147,8 @@
 
         <section class="rounded-2xl border border-gray-800 bg-gray-900 p-6">
           <h2 class="mb-2 text-sm font-semibold uppercase tracking-wider text-gray-400">Precio</h2>
-          <p v-if="producto.precioUSD" class="text-4xl font-bold text-green-400">
-            {{ producto.precioUSD }} <span class="text-base font-medium text-gray-500">USD</span>
-          </p>
-          <p v-if="producto.precioCUP" class="mt-1 text-xl font-bold text-gray-300">
-            {{ producto.precioCUP }}
+          <p v-if="producto.precioCUP" class="text-4xl font-bold text-green-400">
+            {{ producto.precioCUP }} <span class="text-base font-medium text-gray-500">CUP</span>
           </p>
           <p v-if="!producto.precioUSD && !producto.precioCUP" class="text-gray-400">
             Consultar precio en tienda
@@ -176,6 +173,7 @@
 
         <div class="flex flex-col gap-3 border-t border-gray-800 pt-5 sm:flex-row">
           <a
+            v-if="!hasSellerContext || contactSeller?.num_telefono"
             :href="getWhatsAppUrl(producto)"
             target="_blank"
             rel="noopener noreferrer"
@@ -186,7 +184,15 @@
             </svg>
             Consultar por WhatsApp
           </a>
+          <p
+            v-else
+            class="inline-flex flex-1 items-center justify-center rounded-xl border border-gray-700 bg-gray-800 px-5 py-4 text-center text-sm text-gray-400"
+            role="status"
+          >
+            {{ sellerContextLoading ? 'Buscando vendedor para este producto...' : 'No hay vendedor oficial disponible para este producto.' }}
+          </p>
           <NuxtLink
+            v-if="!hasSellerContext"
             to="/ubicacion"
             class="inline-flex flex-1 items-center justify-center gap-3 rounded-xl border border-gray-700 bg-gray-800 px-5 py-4 text-lg font-bold text-white transition-colors hover:border-blue-400 hover:bg-gray-700"
           >
@@ -251,10 +257,25 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { mapCatalogProduct } from '~/utils/catalog-product'
 import { renderProductDescription } from '~/utils/product-description'
+import { createProductContactResolver } from '~/utils/seller-category'
+import { buildWhatsAppUrl } from '~/utils/whatsapp'
 
 const route = useRoute()
+const hasSellerContext = computed(() => (
+  typeof route.query.vendedor === 'string' && Boolean(route.query.vendedor.trim())
+))
+const sellerLandingUrl = computed(() => (
+  typeof route.query.vendedor === 'string' && route.query.vendedor
+    ? `/${encodeURIComponent(route.query.vendedor)}`
+    : '/'
+))
 const config = useRuntimeConfig()
 const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
+const sellerContext = useState('sellerContext', () => null)
+const sellerContextLoading = useState('sellerContextLoading', () => false)
+const sellerCategories = useState('sellerCategories', () => [])
+const officialSellers = useState('officialSellers', () => [])
+const resolveProductContactSeller = createProductContactResolver()
 const producto = ref(null)
 const loading = ref(true)
 const errorMsg = ref('')
@@ -273,6 +294,23 @@ const productImages = computed(() => {
   if (!producto.value) return []
   return [...new Set([producto.value.imagen, ...producto.value.galeria].filter(Boolean))]
 })
+
+const getContactSellerForProduct = (product) => {
+  return resolveProductContactSeller({
+    product,
+    sellerCode: route.query.vendedor,
+    sellerContext: sellerContext.value,
+    categories: sellerCategories.value,
+    officialSellers: officialSellers.value,
+    loading: sellerContextLoading.value
+  })
+}
+
+const contactSeller = computed(() => (
+  producto.value && hasSellerContext.value
+    ? getContactSellerForProduct(producto.value)
+    : null
+))
 
 const loadProduct = async () => {
   loading.value = true
@@ -340,18 +378,24 @@ const closeImagePreview = () => {
 }
 
 const getWhatsAppUrl = (product) => {
+  const recipient = hasSellerContext.value ? contactSeller.value : null
+  if (hasSellerContext.value && !recipient) return ''
+
   const details = [
     `Hola, quisiera consultar por ${product.nombre}.`,
     product.precioUSD,
     product.precioCUP
   ].filter(Boolean).join('\n')
-  return `https://wa.me/?text=${encodeURIComponent(details)}`
+  return buildWhatsAppUrl(recipient?.num_telefono, details)
 }
 
 const shareProduct = async () => {
   if (!producto.value) return
   const productUrl = new URL('/producto', window.location.origin)
   productUrl.searchParams.set('id', String(producto.value.id))
+  if (typeof route.query.vendedor === 'string') {
+    productUrl.searchParams.set('vendedor', route.query.vendedor)
+  }
   const shareData = {
     title: producto.value.nombre,
     text: [

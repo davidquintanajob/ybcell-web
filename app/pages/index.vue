@@ -223,6 +223,7 @@
 
         <div class="absolute bottom-2 right-2 z-20 flex items-center gap-1.5 md:bottom-4 md:right-4 md:gap-2">
           <a
+            v-if="!sellerCode || getContactSellerForProduct(producto)"
             :href="getWhatsAppUrl(producto)"
             target="_blank"
             rel="noopener noreferrer"
@@ -271,6 +272,7 @@
 
         <div class="hidden">
           <a
+            v-if="!sellerCode || getContactSellerForProduct(producto)"
             :href="getWhatsAppUrl(producto)"
             target="_blank"
             rel="noopener noreferrer"
@@ -323,6 +325,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { mapCatalogProduct, normalizeCategory } from '~/utils/catalog-product'
+import { createProductContactResolver } from '~/utils/seller-category'
+import { buildWhatsAppUrl } from '~/utils/whatsapp'
 
 useHead({
   title: 'Catálogo YBcell',
@@ -331,6 +335,16 @@ useHead({
 
 const config = useRuntimeConfig()
 const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
+const route = useRoute()
+const sellerContext = useState('sellerContext', () => null)
+const sellerContextLoading = useState('sellerContextLoading', () => false)
+const sellerCategories = useState('sellerCategories', () => [])
+const officialSellers = useState('officialSellers', () => [])
+const sellerCode = computed(() => {
+  const routeCode = route.params.seller || route.query.vendedor
+  return Array.isArray(routeCode) ? routeCode[0] || '' : String(routeCode || '')
+})
+const resolveProductContactSeller = createProductContactResolver()
 const productosData = ref([])
 const categoryOptions = ref([])
 const loading = ref(true)
@@ -421,7 +435,9 @@ const openProductDetails = (product) => {
     errorMsg.value = 'No se puede abrir este producto porque no tiene un identificador.'
     return
   }
-  navigateTo({ path: '/producto', query: { id: String(product.id) } })
+  const query = { id: String(product.id) }
+  if (sellerCode.value) query.vendedor = sellerCode.value
+  navigateTo({ path: '/producto', query })
 }
 
 const getCategoryId = (category) => {
@@ -616,12 +632,26 @@ const clearSubcategorySelection = () => {
 }
 
 const getWhatsAppUrl = (product) => {
+  const contactSeller = sellerCode.value ? getContactSellerForProduct(product) : null
+  if (sellerCode.value && !contactSeller) return ''
+
   const details = [
     `Hola, quisiera consultar por ${product.nombre}.`,
     product.precioUSD,
     product.precioCUP
   ].filter(Boolean).join('\n')
-  return `https://wa.me/?text=${encodeURIComponent(details)}`
+  return buildWhatsAppUrl(contactSeller?.num_telefono, details)
+}
+
+const getContactSellerForProduct = (product) => {
+  return resolveProductContactSeller({
+    product,
+    sellerCode: sellerCode.value,
+    sellerContext: sellerContext.value,
+    categories: sellerCategories.value,
+    officialSellers: officialSellers.value,
+    loading: sellerContextLoading.value
+  })
 }
 
 const getExtraImageCount = (product) => {
@@ -636,6 +666,7 @@ const shareProduct = async (product) => {
   }
   const shareUrl = new URL('/producto', window.location.origin)
   shareUrl.searchParams.set('id', String(product.id))
+  if (sellerCode.value) shareUrl.searchParams.set('vendedor', sellerCode.value)
   const shareData = {
     title: product.nombre,
     text: [

@@ -24,7 +24,7 @@
             </div>
             <div>
               <h3 class="text-xl font-bold text-white mb-2">Dirección</h3>
-              <p class="text-gray-400">Calle Principal #123, Plaza Tecnológica<br>Local 45, Ciudad de México</p>
+              <p class="text-gray-400">Cuba, Municipio Sancti Spíritus, Ciudad de Sancti Spíritus, Agramonte 1 / Manuelico Díaz y Llano</p>
             </div>
           </div>
         </div>
@@ -73,8 +73,7 @@
           </div>
           <h3 class="text-2xl font-bold text-white mb-2">¡Ven a visitarnos!</h3>
           <p class="text-gray-300">Estamos listos para atenderte.</p>
-          <!-- Aquí podrías poner un botón que abra Google Maps -->
-          <a href="https://maps.google.com" target="_blank" class="inline-block mt-6 bg-white text-gray-900 font-bold py-3 px-8 rounded-full hover:bg-gray-200 transition-colors">
+          <a href="https://maps.app.goo.gl/FSz5H1a9a11LXrYv9?g_st=aw" target="_blank" rel="noopener noreferrer" class="inline-block mt-6 bg-white text-gray-900 font-bold py-3 px-8 rounded-full hover:bg-gray-200 transition-colors">
             Abrir en Google Maps
           </a>
         </div>
