@@ -273,25 +273,27 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
           }
 
           const matchingCategoryIds = new Set(categoriasCoincidentes);
-          const pendingDescendientes = Array.from(categoriasCoincidentes);
-          while (pendingDescendientes.length > 0) {
-            const id = pendingDescendientes.pop();
-            for (const subcategoriaId of categoryById.get(id).subcategorias) {
-              if (matchingCategoryIds.has(subcategoriaId)) continue;
-              matchingCategoryIds.add(subcategoriaId);
-              pendingDescendientes.push(subcategoriaId);
+          if (filters.categorias.length === 1) {
+            const pendingDescendientes = Array.from(categoriasCoincidentes);
+            while (pendingDescendientes.length > 0) {
+              const id = pendingDescendientes.pop();
+              for (const subcategoriaId of categoryById.get(id).subcategorias) {
+                if (matchingCategoryIds.has(subcategoriaId)) continue;
+                matchingCategoryIds.add(subcategoriaId);
+                pendingDescendientes.push(subcategoriaId);
+              }
             }
-          }
 
-          const visitedPadres = new Set(categoriasCoincidentes);
-          const pendingPadres = Array.from(categoriasCoincidentes);
-          while (pendingPadres.length > 0) {
-            const id = pendingPadres.pop();
-            for (const categoriaPadreId of categoryById.get(id).categoriasPadre) {
-              if (visitedPadres.has(categoriaPadreId)) continue;
-              visitedPadres.add(categoriaPadreId);
-              matchingCategoryIds.add(categoriaPadreId);
-              pendingPadres.push(categoriaPadreId);
+            const visitedPadres = new Set(categoriasCoincidentes);
+            const pendingPadres = Array.from(categoriasCoincidentes);
+            while (pendingPadres.length > 0) {
+              const id = pendingPadres.pop();
+              for (const categoriaPadreId of categoryById.get(id).categoriasPadre) {
+                if (visitedPadres.has(categoriaPadreId)) continue;
+                visitedPadres.add(categoriaPadreId);
+                matchingCategoryIds.add(categoriaPadreId);
+                pendingPadres.push(categoriaPadreId);
+              }
             }
           }
 
