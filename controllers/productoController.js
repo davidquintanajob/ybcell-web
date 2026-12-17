@@ -92,6 +92,14 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
         filters.esvendible = null;
       }
 
+      if (query.en_oferta !== undefined) {
+        if (query.en_oferta === 'true') filters.enOferta = true;
+        else if (query.en_oferta === 'false') filters.enOferta = false;
+        else errors.push('en_oferta debe ser true o false');
+      } else {
+        filters.enOferta = null;
+      }
+
       if (query.id_tienda !== undefined) {
         filters.idTienda = parsePositiveInteger(query.id_tienda);
         if (!filters.idTienda) errors.push('id_tienda debe ser un entero positivo');
@@ -332,7 +340,8 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
         }
 
         const local = producto.local;
-        if (filters.estado || filters.descripcion || filters.categorias.length > 0) {
+        if (filters.estado || filters.enOferta !== null ||
+          filters.descripcion || filters.categorias.length > 0) {
           if (!local) return false;
           const categorias = Array.isArray(local.categorias) ? local.categorias : [];
           const disponiblesTienda = Array.isArray(local.disponibles_tienda)
@@ -343,9 +352,11 @@ module.exports = ({ Producto, Imagene, DisponibleTienda, Categoria }) => {
               categoria && matchingCategoryIds.has(Number(categoria.id_categoria))))) {
             return false;
           }
-          if (filters.estado &&
+          if ((filters.estado || filters.enOferta !== null) &&
             !disponiblesTienda.some((disponible) =>
-              disponible && disponible.estado === filters.estado)) {
+              disponible &&
+              (!filters.estado || disponible.estado === filters.estado) &&
+              (filters.enOferta === null || disponible.en_oferta === filters.enOferta))) {
             return false;
           }
           if (filters.descripcion &&

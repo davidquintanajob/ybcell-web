@@ -14,7 +14,9 @@ const authenticate = require('../helpers/authenticate');
  *       varios términos separados por `;` y exige que el producto coincida
  *       con todos. `id_tienda` y los límites de cantidad se
  *       aplican sobre la misma tienda.
- *       `estado` y `descripcion` filtran los datos locales de este servicio.
+ *       `estado`, `en_oferta` y `descripcion` filtran los datos locales de este servicio.
+ *       Si se envían `estado` y `en_oferta`, ambos deben coincidir en el mismo
+ *       registro de disponibilidad.
  *       El estado `Disponible` se devuelve como `Agotado` cuando la tienda
  *       correspondiente no tiene cantidad positiva en Abacus.
  *       Al final pagina el resultado con `page` y `limit`. Cada producto
@@ -62,6 +64,10 @@ const authenticate = require('../helpers/authenticate');
  *         schema:
  *           type: string
  *           enum: [Disponible, Agotado, No Visible]
+ *       - in: query
+ *         name: en_oferta
+ *         description: Filtro local por disponible_tienda.en_oferta.
+ *         schema: { type: boolean }
  *       - in: query
  *         name: descripcion
  *         description: Filtro local parcial, sin distinguir mayúsculas, por producto.descripcion.
