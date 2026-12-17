@@ -88,3 +88,10 @@
     </div>
   </div>
 </template>
+
+<script setup>
+usePageSeo({
+  title: 'Quiénes somos | YBcell, tecnología en Sancti Spíritus',
+  description: 'Conoce YBcell, tu tienda de celulares, tecnología y accesorios en Sancti Spíritus. Asesoría cercana y atención personalizada.'
+})
+</script>

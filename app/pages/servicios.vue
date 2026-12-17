@@ -87,3 +87,10 @@
     </div>
   </div>
 </template>
+
+<script setup>
+usePageSeo({
+  title: 'Venta, asesoría y configuración de celulares | YBcell',
+  description: 'Conoce los servicios de YBcell en Sancti Spíritus: venta de celulares y accesorios, asesoría personalizada y configuración de equipos.'
+})
+</script>

@@ -38,7 +38,7 @@
             </div>
             <div>
               <h3 class="text-xl font-bold text-white mb-2">Horario</h3>
-              <p class="text-gray-400">Lunes a Viernes: 9:00 AM - 8:00 PM<br>Sábados: 10:00 AM - 6:00 PM<br>Domingos: Cerrado</p>
+              <p class="text-gray-400">Lunes a Sábado: 9:00 AM - 5:00 PM<br>Domingo: Cerrado</p>
             </div>
           </div>
         </div>
@@ -52,7 +52,25 @@
             </div>
             <div>
               <h3 class="text-xl font-bold text-white mb-2">Contacto</h3>
-              <p class="text-gray-400">Teléfono: +52 123 456 7890<br>WhatsApp: +52 987 654 3210<br>Email: info@ybcell.com</p>
+              <p v-if="loadingOfficialSeller" class="text-gray-400" role="status">Cargando contacto...</p>
+              <div v-else-if="officialSeller" class="flex flex-wrap items-center gap-3">
+                <p class="text-gray-400">Teléfono: {{ officialSeller.num_telefono }}</p>
+                <a
+                  :href="officialSellerWhatsAppUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-green-500/10 px-3 py-1.5 text-sm font-semibold text-green-300 transition-colors hover:bg-green-500/20 hover:text-green-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+                  aria-label="Contactar por WhatsApp"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+                  </svg>
+                  WhatsApp
+                </a>
+              </div>
+              <p v-else class="text-sm text-gray-400" role="status">
+                {{ officialSellerError || 'No hay vendedores oficiales disponibles.' }}
+              </p>
             </div>
           </div>
         </div>
@@ -81,3 +99,91 @@
     </div>
   </div>
 </template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { isOfficialSeller } from '~/utils/seller-category'
+import { buildWhatsAppUrl } from '~/utils/whatsapp'
+
+usePageSeo({
+  title: 'Ubicación y horario de YBcell en Sancti Spíritus',
+  description: 'Encuentra la tienda YBcell en Sancti Spíritus, consulta nuestro horario de atención y contáctanos por WhatsApp.',
+  structuredData: ({ siteUrl: baseUrl, logoUrl: storeLogoUrl }) => [{
+    '@context': 'https://schema.org',
+    '@type': 'Store',
+    '@id': `${baseUrl}/#store`,
+    name: 'YBcell',
+    url: `${baseUrl}/ubicacion`,
+    image: storeLogoUrl,
+    logo: storeLogoUrl,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'Agramonte 1 / Manuelico Díaz y Llano',
+      addressLocality: 'Sancti Spíritus',
+      addressRegion: 'Sancti Spíritus',
+      addressCountry: 'CU'
+    },
+    openingHoursSpecification: [{
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday'
+      ],
+      opens: '09:00',
+      closes: '17:00'
+    }]
+  }]
+})
+
+const config = useRuntimeConfig()
+const officialSeller = ref(null)
+const loadingOfficialSeller = ref(true)
+const officialSellerError = ref('')
+
+const officialSellerWhatsAppUrl = computed(() => (
+  officialSeller.value
+    ? buildWhatsAppUrl(
+        officialSeller.value.num_telefono,
+        `Hola, quisiera contactar con ${officialSeller.value.nombre || 'YBcell'}.`
+      )
+    : ''
+))
+
+const loadOfficialSeller = async () => {
+  const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
+  const params = new URLSearchParams({
+    is_oficial: 'true',
+    limit: '1000',
+    page: '1'
+  })
+
+  try {
+    const response = await $fetch(`${apiBaseUrl}/vendedores?${params.toString()}`)
+    const sellers = Array.isArray(response) ? response : response?.data
+    if (!Array.isArray(sellers)) {
+      throw new Error('La respuesta de vendedores oficiales no tiene el formato esperado.')
+    }
+
+    const candidates = sellers.filter((seller) => (
+      isOfficialSeller(seller) && String(seller.num_telefono || '').trim()
+    ))
+    if (candidates.length) {
+      officialSeller.value = candidates[Math.floor(Math.random() * candidates.length)]
+    }
+  } catch (error) {
+    console.error('Error cargando el contacto oficial:', error)
+    officialSellerError.value =
+      error?.data?.message ||
+      error?.message ||
+      'No se pudo cargar el contacto.'
+  } finally {
+    loadingOfficialSeller.value = false
+  }
+}
+
+onMounted(loadOfficialSeller)
+</script>

@@ -162,17 +162,20 @@
           <!-- Imagen -->
           <div class="relative flex h-36 w-full items-center justify-center overflow-hidden bg-gray-800 p-2 md:h-64 md:p-6">
           <div
-            v-if="producto.imagen && !isImageLoaded(producto.id)"
+            v-if="producto.imagen && producto !== priorityImageProduct && !isImageLoaded(producto.id)"
             class="absolute inset-0 animate-pulse bg-gray-800"
             aria-hidden="true"
           ></div>
-          <img 
+          <img
             v-if="producto.imagen && !hasImageError(producto.id)"
             :src="producto.imagen" 
             :alt="producto.nombre"
+            :loading="producto === priorityImageProduct ? 'eager' : 'lazy'"
+            :fetchpriority="producto === priorityImageProduct ? 'high' : 'auto'"
+            decoding="async"
             :class="[
               'object-contain w-full h-full transform group-hover:scale-110 transition-transform duration-500',
-              isImageLoaded(producto.id) ? 'opacity-100' : 'opacity-0'
+              isImageLoaded(producto.id) || producto === priorityImageProduct ? 'opacity-100' : 'opacity-0'
             ]"
             @load="markImageLoaded(producto.id)"
             @error="markImageLoaded(producto.id, true)"
@@ -221,7 +224,7 @@
           <span class="hidden md:inline">+{{ getExtraImageCount(producto) }} fotos extra</span>
         </span>
 
-        <div class="absolute bottom-2 right-2 z-20 flex items-center gap-1.5 md:bottom-4 md:right-4 md:gap-2">
+        <div class="hidden">
           <a
             v-if="!sellerCode || getContactSellerForProduct(producto)"
             :href="getWhatsAppUrl(producto)"
@@ -248,27 +251,62 @@
         </div>
         </div>
 
-        <button
-          type="button"
-          class="flex w-full flex-grow cursor-pointer flex-col p-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-500 md:p-6"
-          :aria-label="`Ver detalles de ${producto.nombre}`"
-          @click="openProductDetails(producto)"
-        >
-          <div class="flex flex-grow flex-col">
-            <h3 class="mb-1 min-h-[2.5rem] break-words text-xs font-bold leading-snug text-white transition-colors line-clamp-2 group-hover:text-green-400 md:mb-2 md:min-h-[3.5rem] md:text-lg">{{ producto.nombre }}</h3>
-          
-            <div class="mt-auto flex flex-col items-start justify-between gap-2 border-t border-gray-800 pt-3 md:flex-row md:items-center md:pt-4">
-              <!-- Precios: USD y CUP -->
-              <div class="flex flex-col">
-                <span class="text-lg font-bold leading-none text-blue-400 md:text-2xl">{{ producto.precioCUP }}</span>
-              </div>
-            
-              <span class="mt-2 w-full rounded-lg bg-gray-800 px-3 py-1.5 text-center text-[10px] font-semibold text-gray-300 transition-colors group-hover:bg-green-500 group-hover:text-gray-950 md:mt-0 md:w-auto md:px-4 md:py-2 md:text-sm">
-                Ver detalles
-              </span>
+        <div class="flex w-full flex-grow flex-col p-3 md:p-6">
+          <button
+            type="button"
+            class="mb-3 w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-500"
+            :aria-label="`Ver detalles de ${producto.nombre}`"
+            @click="openProductDetails(producto)"
+          >
+            <h3 class="min-h-[2.5rem] break-words text-xs font-bold leading-snug text-white transition-colors line-clamp-2 group-hover:text-green-400 md:min-h-[3.5rem] md:text-lg">{{ producto.nombre }}</h3>
+          </button>
+
+          <div class="mt-auto border-t border-gray-800 pt-3 md:pt-4">
+            <div class="flex items-center">
+              <span class="text-lg font-bold leading-none text-blue-400 md:text-2xl">{{ producto.precioCUP }}</span>
+            </div>
+
+            <div class="mt-3 flex items-center justify-center gap-2">
+              <a
+                v-if="!sellerCode || getContactSellerForProduct(producto)"
+                :href="getWhatsAppUrl(producto)"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-green-400/30 bg-gray-950/70 text-green-400 transition-colors hover:bg-green-500 hover:text-gray-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-400 md:h-10 md:w-10"
+                :aria-label="`Consultar ${producto.nombre} por WhatsApp`"
+                title="Consultar por WhatsApp"
+                @click.stop
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+                </svg>
+              </a>
+              <button
+                type="button"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-blue-400/30 bg-gray-950/70 text-blue-300 transition-colors hover:bg-blue-500 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 md:h-10 md:w-10"
+                :aria-label="`Compartir ${producto.nombre}`"
+                title="Compartir"
+                @click="shareProduct(producto)"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 12 16.5 6m-9 6 9 6M18 7.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5ZM6 14.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Zm12 7.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-800 text-gray-300 transition-colors hover:bg-green-500 hover:text-gray-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 md:h-10 md:w-10"
+                :aria-label="`Ver detalles de ${producto.nombre}`"
+                title="Ver detalles"
+                @click="openProductDetails(producto)"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.25 12s3.75-6.75 9.75-6.75S21.75 12 21.75 12s-3.75 6.75-9.75 6.75S2.25 12 2.25 12Z" />
+                  <circle cx="12" cy="12" r="2.25" stroke-width="1.8" />
+                </svg>
+              </button>
             </div>
           </div>
-        </button>
+        </div>
 
         <div class="hidden">
           <a
@@ -299,6 +337,23 @@
       </article>
 
     </div>
+    <div
+      v-if="!loading && hasMoreProducts"
+      ref="loadMoreSentinel"
+      class="mt-8 flex justify-center"
+    >
+      <button
+        type="button"
+        class="min-h-11 rounded-full border border-gray-700 bg-gray-900 px-5 py-2 text-sm font-semibold text-gray-200 transition-colors hover:border-green-500 hover:text-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+        :disabled="loadingMoreProducts"
+        @click="loadMoreProducts"
+      >
+        {{ loadingMoreProducts ? 'Cargando...' : (loadMoreError ? 'Reintentar' : 'Cargar más productos') }}
+      </button>
+    </div>
+    <p v-if="loadMoreError" class="mt-3 text-center text-sm text-red-300" role="alert">
+      {{ loadMoreError }}
+    </p>
     <p v-if="shareStatus" class="mt-4 text-center text-sm text-gray-300" role="status" aria-live="polite">
       {{ shareStatus }}
     </p>
@@ -315,7 +370,7 @@
     </div>
 
     <!-- Mensaje si no hay resultados -->
-    <div v-else-if="!loading && productosFiltrados.length === 0" class="text-center py-20">
+    <div v-else-if="!loading && !hasMoreProducts && productosFiltrados.length === 0" class="text-center py-20">
       <p class="text-gray-400 text-xl">No se encontraron productos que coincidan con los filtros seleccionados.</p>
     </div>
 
@@ -323,19 +378,23 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { mapCatalogProduct, normalizeCategory } from '~/utils/catalog-product'
 import { createProductContactResolver } from '~/utils/seller-category'
 import { buildWhatsAppUrl } from '~/utils/whatsapp'
 
-useHead({
-  title: 'Catálogo YBcell',
-  link: [{ rel: 'icon', type: 'image/jpeg', href: '/logo.jpeg' }]
+usePageSeo({
+  title: 'Catálogo de celulares y accesorios en Sancti Spíritus | YBcell',
+  description: 'Explora el catálogo YBcell de celulares, equipos y accesorios tecnológicos. Encuentra productos disponibles y recibe asesoría en Sancti Spíritus.'
 })
 
 const config = useRuntimeConfig()
 const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
+const apiOrigin = new URL(apiBaseUrl, useRequestURL()).origin
 const route = useRoute()
+useHead({
+  link: [{ rel: 'preconnect', href: apiOrigin, crossorigin: 'anonymous' }]
+})
 const sellerContext = useState('sellerContext', () => null)
 const sellerContextLoading = useState('sellerContextLoading', () => false)
 const sellerCategories = useState('sellerCategories', () => [])
@@ -346,6 +405,13 @@ const sellerCode = computed(() => {
 })
 const resolveProductContactSeller = createProductContactResolver()
 const productosData = ref([])
+const PRODUCTS_PER_BATCH = 12
+const currentProductsPage = ref(1)
+const hasMoreProducts = ref(false)
+const loadingMoreProducts = ref(false)
+const loadMoreError = ref('')
+const loadMoreSentinel = ref(null)
+let productsObserver = null
 const categoryOptions = ref([])
 const loading = ref(true)
 const errorMsg = ref('')
@@ -357,6 +423,7 @@ const filtroActivo = ref('')
 const categoriaPadreActiva = ref(null)
 const subcategoriasSeleccionadas = ref(new Set())
 const shareStatus = ref('')
+let productRequestVersion = 0
 
 const loadCategories = async () => {
   categoryErrorMsg.value = ''
@@ -380,39 +447,85 @@ const loadCategories = async () => {
   }
 }
 
-const loadProducts = async (categoryNames = []) => {
+const fetchProductsPage = async (categoryNames = [], page = 1, searchTerm = '') => {
+  const categoriesToLoad = [...new Set(categoryNames.filter(Boolean))]
+  const params = new URLSearchParams({
+    limit: String(PRODUCTS_PER_BATCH),
+    page: String(page)
+  })
+  if (categoriesToLoad.length) params.set('categoria', categoriesToLoad.join(';'))
+  if (searchTerm.trim()) params.set('nombre', searchTerm.trim())
+
+  const response = await $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
+  if (!Array.isArray(response?.data)) {
+    throw new Error('La respuesta del catálogo no tiene el formato esperado.')
+  }
+
+  const productsById = new Map()
+  const productsWithoutId = []
+  response.data.forEach((product) => {
+    const id = product.id_servicio ?? product.id
+    if (id === null || id === undefined) {
+      productsWithoutId.push(product)
+    } else if (!productsById.has(String(id))) {
+      productsById.set(String(id), product)
+    }
+  })
+
+  const totalPages = Number(response.pagination?.totalPages)
+  return {
+    products: [...productsById.values(), ...productsWithoutId]
+      .map((product) => mapCatalogProduct(product, apiBaseUrl)),
+    hasMore: Number.isFinite(totalPages) && totalPages > 0
+      ? page < totalPages
+      : response.data.length >= PRODUCTS_PER_BATCH
+  }
+}
+
+const initialProductsKey = `catalog-products:${route.path}`
+const { data: initialProductsPage, error: initialProductsError } = await useAsyncData(
+  initialProductsKey,
+  () => fetchProductsPage()
+)
+
+if (initialProductsError.value) {
+  console.error('Error cargando el catálogo:', initialProductsError.value)
+  errorMsg.value =
+    initialProductsError.value?.data?.message ||
+    initialProductsError.value?.message ||
+    'No se pudieron cargar los productos.'
+} else if (initialProductsPage.value) {
+  productosData.value = initialProductsPage.value.products
+  hasMoreProducts.value = initialProductsPage.value.hasMore
+}
+loading.value = false
+
+const loadProducts = async (
+  categoryNames = selectedCategoryNames.value,
+  searchTerm = filtroActivo.value
+) => {
+  const requestVersion = ++productRequestVersion
   loading.value = true
   errorMsg.value = ''
+  loadMoreError.value = ''
+  loadingMoreProducts.value = false
+  currentProductsPage.value = 1
+  hasMoreProducts.value = false
+  productosData.value = []
   loadedImageIds.value = new Set()
   imageErrorIds.value = new Set()
 
   try {
-    const categoriesToLoad = [...new Set(categoryNames.filter(Boolean))]
-    const params = new URLSearchParams({ limit: '1000', page: '1' })
-    if (categoriesToLoad.length) params.set('categoria', categoriesToLoad.join(';'))
-    const response = await $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
-    if (!Array.isArray(response?.data)) {
-      throw new Error('La respuesta del catálogo no tiene el formato esperado.')
-    }
-
-    const productsById = new Map()
-    const productsWithoutId = []
-    response.data.forEach((product) => {
-      const id = product.id_servicio ?? product.id
-      if (id === null || id === undefined) {
-        productsWithoutId.push(product)
-      } else if (!productsById.has(String(id))) {
-        productsById.set(String(id), product)
-      }
-    })
-    productosData.value = [...productsById.values(), ...productsWithoutId]
-      .map((product) => mapCatalogProduct(product, apiBaseUrl))
+    const firstPage = await fetchProductsPage(categoryNames, 1, searchTerm)
+    if (requestVersion !== productRequestVersion) return
+    productosData.value = firstPage.products
+    hasMoreProducts.value = firstPage.hasMore
   } catch (error) {
+    if (requestVersion !== productRequestVersion) return
     console.error('Error cargando el catálogo:', error)
     errorMsg.value = error?.data?.message || error?.message || 'No se pudieron cargar los productos.'
-    productosData.value = []
   } finally {
-    loading.value = false
+    if (requestVersion === productRequestVersion) loading.value = false
   }
 }
 
@@ -426,9 +539,71 @@ const markImageLoaded = (productId, hasError = false) => {
 }
 
 onMounted(() => {
-  loadProducts()
+  if (!initialProductsPage.value || initialProductsError.value) loadProducts()
   loadCategories()
+
+  if (typeof IntersectionObserver === 'undefined') return
+
+  productsObserver = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) loadMoreProducts()
+  }, { rootMargin: '500px 0px' })
+
+  if (loadMoreSentinel.value) productsObserver.observe(loadMoreSentinel.value)
 })
+
+onUnmounted(() => productsObserver?.disconnect())
+
+watch(loadMoreSentinel, (sentinel, previousSentinel) => {
+  if (previousSentinel) productsObserver?.unobserve(previousSentinel)
+  if (sentinel) productsObserver?.observe(sentinel)
+}, { flush: 'post' })
+
+const loadMoreProducts = () => {
+  if (loading.value || loadingMoreProducts.value || !hasMoreProducts.value) return
+
+  const nextPage = currentProductsPage.value + 1
+  const requestVersion = productRequestVersion
+  loadingMoreProducts.value = true
+  loadMoreError.value = ''
+
+  fetchProductsPage(selectedCategoryNames.value, nextPage, filtroActivo.value)
+    .then((result) => {
+      if (requestVersion !== productRequestVersion) return
+      const existingIds = new Set(
+        productosData.value
+          .map((product) => product.id)
+          .filter((id) => id !== null && id !== undefined)
+          .map(String)
+      )
+      const newProducts = result.products.filter((product) => (
+        product.id === null ||
+        product.id === undefined ||
+        !existingIds.has(String(product.id))
+      ))
+      productosData.value = [...productosData.value, ...newProducts]
+      currentProductsPage.value = nextPage
+      hasMoreProducts.value = result.hasMore
+    })
+    .catch((error) => {
+      if (requestVersion !== productRequestVersion) return
+      console.error('Error cargando más productos:', error)
+      loadMoreError.value =
+        error?.data?.message ||
+        error?.message ||
+        'No se pudieron cargar más productos.'
+    })
+    .finally(() => {
+      if (requestVersion !== productRequestVersion) return
+      loadingMoreProducts.value = false
+      if (loadMoreError.value) return
+
+      nextTick(() => {
+        if (!loadMoreSentinel.value || !productsObserver) return
+        productsObserver.unobserve(loadMoreSentinel.value)
+        productsObserver.observe(loadMoreSentinel.value)
+      })
+    })
+}
 
 const openProductDetails = (product) => {
   if (product.id === null || product.id === undefined) {
@@ -609,7 +784,7 @@ const selectedCategoryNames = computed(() => {
 })
 
 const loadProductsForActiveCategory = () => {
-  loadProducts(selectedCategoryNames.value)
+  loadProducts(selectedCategoryNames.value, filtroActivo.value)
 }
 
 const toggleParentCategory = (category) => {
@@ -619,10 +794,9 @@ const toggleParentCategory = (category) => {
 }
 
 const toggleSubcategory = (category) => {
-  const selected = new Set(subcategoriasSeleccionadas.value)
-  if (selected.has(category.key)) selected.delete(category.key)
-  else selected.add(category.key)
-  subcategoriasSeleccionadas.value = selected
+  subcategoriasSeleccionadas.value = subcategoriasSeleccionadas.value.has(category.key)
+    ? new Set()
+    : new Set([category.key])
   loadProductsForActiveCategory()
 }
 
@@ -698,7 +872,8 @@ const shareProduct = async (product) => {
 
 // Función para aplicar la búsqueda
 const realizarBusqueda = () => {
-  filtroActivo.value = busqueda.value
+  filtroActivo.value = busqueda.value.trim()
+  loadProducts(selectedCategoryNames.value, filtroActivo.value)
 }
 
 // Filtrado combinado (Texto + Categoría)
@@ -711,6 +886,14 @@ const productosFiltrados = computed(() => {
     return producto.disponible && cumpleBusqueda
   })
 })
+
+const productosVisibles = computed(() => (
+  productosFiltrados.value
+))
+
+const priorityImageProduct = computed(() => (
+  productosVisibles.value.find((product) => product.imagen) || null
+))
 </script>
 
 <style scoped>

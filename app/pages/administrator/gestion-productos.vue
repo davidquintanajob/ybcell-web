@@ -229,6 +229,17 @@
             />
           </div>
 
+          <!-- Descripción -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-300">Descripción</label>
+            <input
+              v-model="filters.descripcion"
+              type="text"
+              placeholder="Buscar en la descripción"
+              class="w-full bg-gray-950 border border-gray-700 text-white rounded-xl py-3 pl-4 pr-4 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all placeholder-gray-600"
+            />
+          </div>
+
           <!-- Vendible -->
           <div class="flex flex-col gap-1.5">
             <label class="text-sm font-medium text-gray-300">Vendible</label>
@@ -239,6 +250,33 @@
               <option value="">Todos</option>
               <option value="true">Sí</option>
               <option value="false">No</option>
+            </select>
+          </div>
+
+          <!-- En oferta -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-300">En oferta</label>
+            <select
+              v-model="filters.en_oferta"
+              class="w-full bg-gray-950 border border-gray-700 text-white rounded-xl py-3 pl-4 pr-4 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all"
+            >
+              <option value="">Todas</option>
+              <option value="true">Sí</option>
+              <option value="false">No</option>
+            </select>
+          </div>
+
+          <!-- Estado -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-sm font-medium text-gray-300">Estado</label>
+            <select
+              v-model="filters.estado"
+              class="w-full bg-gray-950 border border-gray-700 text-white rounded-xl py-3 pl-4 pr-4 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all"
+            >
+              <option value="">Todos</option>
+              <option value="Disponible">Disponible</option>
+              <option value="Agotado">Agotado</option>
+              <option value="No Visible">No Visible</option>
             </select>
           </div>
 
@@ -595,7 +633,10 @@ const filters = reactive({
   nombre: '',
   codigo: '',
   categoria: '',
+  descripcion: '',
   esvendible: '',
+  en_oferta: '',
+  estado: '',
   id_tienda: '',
   cantidad_min: '',
   cantidad_max: ''
@@ -917,7 +958,10 @@ const loadProductos = async (page = 1) => {
     if (filters.nombre) params.set('nombre', filters.nombre)
     if (filters.codigo) params.set('codigo', filters.codigo)
     if (filters.categoria) params.set('categoria', filters.categoria)
+    if (filters.descripcion) params.set('descripcion', filters.descripcion)
     if (filters.esvendible !== '') params.set('esvendible', filters.esvendible)
+    if (filters.en_oferta !== '') params.set('en_oferta', filters.en_oferta)
+    if (filters.estado) params.set('estado', filters.estado)
     if (filters.id_tienda !== '' && filters.id_tienda !== null) {
       params.set('id_tienda', String(filters.id_tienda))
     }
@@ -963,7 +1007,10 @@ const resetFilters = () => {
   filters.nombre = ''
   filters.codigo = ''
   filters.categoria = ''
+  filters.descripcion = ''
   filters.esvendible = ''
+  filters.en_oferta = ''
+  filters.estado = ''
   filters.id_tienda = ''
   filters.cantidad_min = ''
   filters.cantidad_max = ''
