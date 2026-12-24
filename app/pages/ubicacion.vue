@@ -38,7 +38,7 @@
             </div>
             <div>
               <h3 class="text-xl font-bold text-white mb-2">Horario</h3>
-              <p class="text-gray-400">Lunes a Sábado: 9:00 AM - 5:00 PM<br>Domingo: Cerrado</p>
+              <p class="text-gray-400">Lunes a Sábado: 8:00 AM - 6:00 PM<br>Domingo: 8:00 AM - 12:00 PM</p>
             </div>
           </div>
         </div>

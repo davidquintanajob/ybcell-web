@@ -14,6 +14,101 @@
       </p>
     </div>
 
+    <section
+      v-if="productosEnOferta.length || offerErrorMsg"
+      class="relative z-10 mb-8 md:mb-10"
+      aria-label="Productos en oferta"
+      @mouseenter="offerCarouselPaused = true"
+      @mouseleave="offerCarouselPaused = false"
+      @focusin="offerCarouselPaused = true"
+      @focusout="offerCarouselPaused = false"
+    >
+      <div class="mb-4 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white md:text-2xl">Ofertas destacadas</h2>
+          <p class="mt-1 text-sm text-gray-400">Aprovecha nuestros productos en oferta.</p>
+        </div>
+        <div v-if="productosEnOferta.length > 1" class="flex shrink-0 gap-2">
+          <button
+            type="button"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-700 bg-gray-900 text-gray-200 transition-colors hover:border-green-500 hover:text-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+            aria-label="Ver ofertas anteriores"
+            @click="moveOfferCarousel(-1)"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 19-7-7 7-7" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-700 bg-gray-900 text-gray-200 transition-colors hover:border-green-500 hover:text-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
+            aria-label="Ver ofertas siguientes"
+            @click="moveOfferCarousel(1)"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <p v-if="offerErrorMsg" class="mb-3 text-sm text-red-300" role="alert">
+        {{ offerErrorMsg }}
+      </p>
+
+      <div v-if="productosEnOferta.length" class="overflow-hidden">
+        <div
+          ref="offerCarouselTrack"
+          class="flex gap-4"
+          :style="{
+            transform: `translate3d(-${offerCarouselIndex * offerCarouselStep}px, 0, 0)`,
+            transition: offerCarouselTransition ? 'transform 500ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none'
+          }"
+          @transitionend="handleOfferCarouselTransitionEnd"
+        >
+          <article
+            v-for="(producto, index) in productosEnOfertaCarrusel"
+            :key="`${index}-${producto.id}`"
+            class="w-[40%] shrink-0 overflow-hidden rounded-xl border border-red-500/25 bg-gray-900 transition-colors hover:border-red-400/60 sm:w-[32%] md:w-[25%] lg:w-[21%]"
+            :aria-hidden="index >= productosEnOferta.length"
+            :inert="index >= productosEnOferta.length"
+          >
+            <button
+              type="button"
+              class="group flex h-full min-h-52 w-full flex-col items-center gap-2 p-2.5 text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-500 sm:min-h-56 sm:p-3 md:min-h-64 md:gap-3 md:p-4"
+              :aria-label="`Ver detalles de ${producto.nombre}, en oferta`"
+              @click="openProductDetails(producto)"
+            >
+              <h3 class="line-clamp-2 min-h-9 w-full text-xs font-semibold leading-snug text-white transition-colors group-hover:text-green-300 sm:text-sm md:min-h-12 md:text-base">
+                {{ producto.nombre }}
+              </h3>
+              <div class="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-lg bg-gray-800 p-2 sm:p-3">
+                <img
+                  v-if="producto.imagen"
+                  :src="producto.imagen"
+                  :alt="producto.nombre"
+                  class="h-full max-h-28 w-full object-contain transition-transform duration-300 group-hover:scale-110 sm:max-h-32 md:max-h-40"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span class="absolute left-1 top-1 rounded-full bg-gradient-to-r from-red-500 to-pink-500 px-1.5 py-0.5 text-[9px] font-bold text-white md:text-[10px]">
+                  OFERTA
+                </span>
+              </div>
+              <div class="mt-auto min-h-8 w-full border-t border-gray-800 pt-2">
+                <p v-if="producto.precioCUP" class="line-clamp-1 text-xs font-bold text-blue-300 sm:text-sm md:text-base">
+                  {{ producto.precioCUP }}
+                </p>
+                <p v-else-if="producto.precioUSD" class="line-clamp-1 text-xs font-bold text-blue-300 sm:text-sm md:text-base">
+                  {{ producto.precioUSD }}
+                </p>
+              </div>
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- Barra de Búsqueda -->
     <div class="max-w-2xl mx-auto mb-6 md:mb-8 relative z-20">
       <div class="relative flex items-center">
@@ -405,6 +500,7 @@ const sellerCode = computed(() => {
 })
 const resolveProductContactSeller = createProductContactResolver()
 const productosData = ref([])
+const offerProductsData = ref([])
 const PRODUCTS_PER_BATCH = 12
 const currentProductsPage = ref(1)
 const hasMoreProducts = ref(false)
@@ -415,6 +511,7 @@ let productsObserver = null
 const categoryOptions = ref([])
 const loading = ref(true)
 const errorMsg = ref('')
+const offerErrorMsg = ref('')
 const categoryErrorMsg = ref('')
 const loadedImageIds = ref(new Set())
 const imageErrorIds = ref(new Set())
@@ -424,6 +521,13 @@ const categoriaPadreActiva = ref(null)
 const subcategoriasSeleccionadas = ref(new Set())
 const shareStatus = ref('')
 let productRequestVersion = 0
+const offerCarouselTrack = ref(null)
+const offerCarouselIndex = ref(0)
+const offerCarouselStep = ref(0)
+const offerCarouselTransition = ref(true)
+const offerCarouselPaused = ref(false)
+const prefersReducedMotion = ref(false)
+let offerCarouselTimer = null
 
 const loadCategories = async () => {
   categoryErrorMsg.value = ''
@@ -447,7 +551,7 @@ const loadCategories = async () => {
   }
 }
 
-const fetchProductsPage = async (categoryNames = [], page = 1, searchTerm = '') => {
+const fetchProductsPage = async (categoryNames = [], page = 1, searchTerm = '', offersOnly = false) => {
   const categoriesToLoad = [...new Set(categoryNames.filter(Boolean))]
   const params = new URLSearchParams({
     limit: String(PRODUCTS_PER_BATCH),
@@ -455,6 +559,7 @@ const fetchProductsPage = async (categoryNames = [], page = 1, searchTerm = '') 
   })
   if (categoriesToLoad.length) params.set('categoria', categoriesToLoad.join(';'))
   if (searchTerm.trim()) params.set('nombre', searchTerm.trim())
+  if (offersOnly) params.set('en_oferta', 'true')
 
   const response = await $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
   if (!Array.isArray(response?.data)) {
@@ -483,10 +588,13 @@ const fetchProductsPage = async (categoryNames = [], page = 1, searchTerm = '') 
 }
 
 const initialProductsKey = `catalog-products:${route.path}`
-const { data: initialProductsPage, error: initialProductsError } = await useAsyncData(
-  initialProductsKey,
-  () => fetchProductsPage()
-)
+const [
+  { data: initialProductsPage, error: initialProductsError },
+  { data: initialOfferProductsPage, error: initialOfferProductsError }
+] = await Promise.all([
+  useAsyncData(initialProductsKey, () => fetchProductsPage()),
+  useAsyncData(`${initialProductsKey}:offers`, () => fetchProductsPage([], 1, '', true))
+])
 
 if (initialProductsError.value) {
   console.error('Error cargando el catálogo:', initialProductsError.value)
@@ -497,6 +605,15 @@ if (initialProductsError.value) {
 } else if (initialProductsPage.value) {
   productosData.value = initialProductsPage.value.products
   hasMoreProducts.value = initialProductsPage.value.hasMore
+}
+if (initialOfferProductsError.value) {
+  console.error('Error cargando los productos en oferta:', initialOfferProductsError.value)
+  offerErrorMsg.value =
+    initialOfferProductsError.value?.data?.message ||
+    initialOfferProductsError.value?.message ||
+    'No se pudieron cargar los productos en oferta.'
+} else if (initialOfferProductsPage.value) {
+  offerProductsData.value = initialOfferProductsPage.value.products
 }
 loading.value = false
 
@@ -542,6 +659,13 @@ onMounted(() => {
   if (!initialProductsPage.value || initialProductsError.value) loadProducts()
   loadCategories()
 
+  prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  nextTick(updateOfferCarouselStep)
+  window.addEventListener('resize', updateOfferCarouselStep)
+  offerCarouselTimer = window.setInterval(() => {
+    if (!offerCarouselPaused.value && !prefersReducedMotion.value) moveOfferCarousel(1)
+  }, 4500)
+
   if (typeof IntersectionObserver === 'undefined') return
 
   productsObserver = new IntersectionObserver((entries) => {
@@ -551,7 +675,11 @@ onMounted(() => {
   if (loadMoreSentinel.value) productsObserver.observe(loadMoreSentinel.value)
 })
 
-onUnmounted(() => productsObserver?.disconnect())
+onUnmounted(() => {
+  productsObserver?.disconnect()
+  window.removeEventListener('resize', updateOfferCarouselStep)
+  if (offerCarouselTimer) window.clearInterval(offerCarouselTimer)
+})
 
 watch(loadMoreSentinel, (sentinel, previousSentinel) => {
   if (previousSentinel) productsObserver?.unobserve(previousSentinel)
@@ -885,6 +1013,65 @@ const productosFiltrados = computed(() => {
 
     return producto.disponible && cumpleBusqueda
   })
+})
+
+const productosEnOferta = computed(() => (
+  offerProductsData.value.filter((producto) => producto.disponible && producto.oferta)
+))
+const productosEnOfertaCarrusel = computed(() => [
+  ...productosEnOferta.value,
+  ...productosEnOferta.value,
+  ...productosEnOferta.value
+])
+
+const updateOfferCarouselStep = () => {
+  const firstCard = offerCarouselTrack.value?.children[0]
+  const secondCard = offerCarouselTrack.value?.children[1]
+  if (!firstCard || !secondCard) {
+    offerCarouselStep.value = 0
+    return
+  }
+  offerCarouselStep.value = secondCard.offsetLeft - firstCard.offsetLeft
+}
+
+const moveOfferCarousel = (direction) => {
+  const offerCount = productosEnOferta.value.length
+  if (offerCount < 2 || offerCarouselIndex.value >= offerCount || !offerCarouselStep.value) return
+
+  if (direction < 0 && offerCarouselIndex.value === 0) {
+    offerCarouselTransition.value = false
+    offerCarouselIndex.value = offerCount
+    nextTick(() => {
+      requestAnimationFrame(() => {
+        offerCarouselTransition.value = !prefersReducedMotion.value
+        offerCarouselIndex.value = offerCount - 1
+      })
+    })
+    return
+  }
+
+  offerCarouselTransition.value = !prefersReducedMotion.value
+  offerCarouselIndex.value += direction
+  if (prefersReducedMotion.value && offerCarouselIndex.value >= offerCount) {
+    offerCarouselIndex.value = 0
+  }
+}
+
+const handleOfferCarouselTransitionEnd = (event) => {
+  if (event.target !== offerCarouselTrack.value || offerCarouselIndex.value < productosEnOferta.value.length) return
+
+  offerCarouselTransition.value = false
+  offerCarouselIndex.value = 0
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      offerCarouselTransition.value = !prefersReducedMotion.value
+    })
+  })
+}
+
+watch(productosEnOferta, () => {
+  offerCarouselIndex.value = 0
+  nextTick(updateOfferCarouselStep)
 })
 
 const productosVisibles = computed(() => (
