@@ -953,15 +953,7 @@ const categoryTree = computed(() => {
 
   const roots = categoryOptions.value.filter((category) => getCategoryChildren(category).length > 0)
   roots.forEach((category) => appendCategory(category, 0))
-  flattened.push({
-    label: 'Otras',
-    key: 'group:otras',
-    id: null,
-    name: '',
-    depth: 0,
-    isOtherGroup: true
-  })
-  otherCategories.value.forEach((category) => appendCategory(category, 1))
+  otherCategories.value.forEach((category) => appendCategory(category, 0))
 
   return flattened
 })
@@ -975,15 +967,6 @@ const categoriaPadreActivaLabel = computed(() => (
 const subcategoriasActivas = computed(() => {
   const parent = categoryTree.value.find((category) => category.key === categoriaPadreActiva.value)
   if (!parent) return []
-
-  if (parent.isOtherGroup) {
-    return otherCategories.value.map((category) => ({
-      label: String(category.nombre || '').trim(),
-      name: String(category.nombre || '').trim(),
-      key: getCategoryKey(category),
-      depth: 0
-    }))
-  }
 
   const parentCategory = categoryOptions.value.find((category) => getCategoryKey(category) === parent.key)
   if (!parentCategory) return []
@@ -1011,14 +994,6 @@ const subcategoriasActivas = computed(() => {
 const selectedCategoryNames = computed(() => {
   const selectedParent = categoryTree.value.find((category) => category.key === categoriaPadreActiva.value)
   if (!selectedParent) return []
-
-  if (selectedParent.isOtherGroup) {
-    const selectedOthers = subcategoriasActivas.value.filter((category) => (
-      subcategoriasSeleccionadas.value.has(category.key)
-    ))
-    const categoriesToLoad = selectedOthers.length ? selectedOthers : subcategoriasActivas.value
-    return [...new Set(categoriesToLoad.map((category) => category.name).filter(Boolean))]
-  }
 
   const selectedNames = [
     selectedParent.name,

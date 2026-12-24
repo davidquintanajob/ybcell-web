@@ -42,7 +42,7 @@ bun run dev
 
 El dominio canónico configurado por defecto es `https://ybcell.store`. `NUXT_PUBLIC_SITE_URL` puede sobrescribirse en el entorno de despliegue si cambia el dominio; usa la URL HTTPS sin `/` al final. El valor se usa para las URL canónicas, los metadatos de compartir, los datos estructurados, `robots.txt` y el sitemap. Si se genera el sitio estático, define cualquier sobrescritura antes de ejecutar `npm run generate`.
 
-El sitio publica `https://ybcell.store/robots.txt` y `https://ybcell.store/sitemap.xml`. Después del despliegue, registra `https://ybcell.store` en Google Search Console, verifica la propiedad siguiendo las instrucciones de Google y envía `https://ybcell.store/sitemap.xml`. Google decide cuándo indexar y qué logo mostrar; `public/logo.jpeg` se declara como favicon, imagen para compartir y logo de la organización en datos estructurados.
+El sitio publica `https://ybcell.store/robots.txt` y `https://ybcell.store/sitemap.xml`. Después del despliegue, registra `https://ybcell.store` en Google Search Console, verifica la propiedad siguiendo las instrucciones de Google y envía `https://ybcell.store/sitemap.xml`. Google decide cuándo indexar y qué logo mostrar; `public/logo.jpeg` se declara como favicon y logo de la organización, y sirve de imagen alternativa para compartir. Las páginas de producto generan sus metadatos sociales en el servidor usando el nombre, precio e imagen del producto, por lo que el despliegue debe admitir renderizado SSR para que WhatsApp pueda leerlos al abrir un enlace con `?id=`.
 
 ## Production
 

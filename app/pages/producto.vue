@@ -253,7 +253,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { mapCatalogProduct } from '~/utils/catalog-product'
 import { renderProductDescription } from '~/utils/product-description'
@@ -271,24 +271,102 @@ const sellerLandingUrl = computed(() => (
 ))
 const config = useRuntimeConfig()
 const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
+const siteUrl = String(config.public.siteUrl || useRequestURL().origin).replace(/\/+$/, '')
+const logoUrl = new URL('/logo.jpeg', `${siteUrl}/`).toString()
 const sellerContext = useState('sellerContext', () => null)
 const sellerContextLoading = useState('sellerContextLoading', () => false)
 const sellerCategories = useState('sellerCategories', () => [])
 const officialSellers = useState('officialSellers', () => [])
 const resolveProductContactSeller = createProductContactResolver()
-const producto = ref(null)
-const loading = ref(true)
+const initialProductId = typeof route.query.id === 'string' ? route.query.id.trim() : ''
+
+const fetchProduct = async (productId) => {
+  if (!productId) return null
+
+  const params = new URLSearchParams({ limit: '1000', page: '1' })
+  const response = await $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
+  if (!Array.isArray(response?.data)) {
+    throw new Error('La respuesta del producto no tiene el formato esperado.')
+  }
+
+  const rawProduct = response.data.find((item) => {
+    const id = item.id_servicio ?? item.id
+    return id !== null && id !== undefined && String(id) === productId
+  })
+  return rawProduct ? mapCatalogProduct(rawProduct, apiBaseUrl) : null
+}
+
+const { data: initialProduct, error: initialProductError } = await useAsyncData(
+  `catalog-product:${initialProductId || 'missing'}`,
+  () => fetchProduct(initialProductId)
+)
+const producto = ref(initialProduct.value || null)
+const loading = ref(false)
 const errorMsg = ref('')
-const selectedImage = ref('')
+const selectedImage = ref(producto.value?.imagen || '')
 const selectedImageError = ref(false)
 const imagePreviewOpen = ref(false)
 const shareStatus = ref('')
 let previousBodyOverflow = ''
+let productRequestVersion = 0
 
-useHead(() => ({
-  title: producto.value ? `${producto.value.nombre} | YBcell` : 'Producto | YBcell',
-  link: [{ rel: 'icon', type: 'image/jpeg', href: '/logo.jpeg' }]
-}))
+if (initialProductError.value) {
+  console.error('Error cargando el producto:', initialProductError.value)
+  errorMsg.value =
+    initialProductError.value?.data?.message ||
+    initialProductError.value?.message ||
+    'No se pudo cargar el producto.'
+}
+
+const productMetaTitle = computed(() => (
+  producto.value ? `${producto.value.nombre} | YBcell` : 'Producto | YBcell'
+))
+const productMetaDescription = computed(() => {
+  if (!producto.value) {
+    return 'Consulta detalles, precios y disponibilidad de productos tecnológicos en YBcell, Sancti Spíritus.'
+  }
+  const price = producto.value.precioCUP || producto.value.precioUSD
+  return [
+    producto.value.nombre,
+    price ? `Precio: ${price}.` : '',
+    'Consulta disponibilidad en YBcell, Sancti Spíritus.'
+  ].filter(Boolean).join(' ')
+})
+const canonicalUrl = computed(() => {
+  const url = new URL('/producto', `${siteUrl}/`)
+  if (producto.value?.id !== null && producto.value?.id !== undefined) {
+    url.searchParams.set('id', String(producto.value.id))
+  }
+  return url.toString()
+})
+const productMetaImage = computed(() => producto.value?.imagen || logoUrl)
+
+useSeoMeta({
+  title: productMetaTitle,
+  description: productMetaDescription,
+  robots: 'index, follow, max-image-preview:large',
+  googlebot: 'index, follow, max-image-preview:large',
+  ogTitle: productMetaTitle,
+  ogDescription: productMetaDescription,
+  ogType: 'product',
+  ogUrl: canonicalUrl,
+  ogSiteName: 'YBcell',
+  ogLocale: 'es_CU',
+  ogImage: productMetaImage,
+  ogImageAlt: computed(() => producto.value?.nombre || 'Logotipo de YBcell'),
+  twitterCard: 'summary_large_image',
+  twitterTitle: productMetaTitle,
+  twitterDescription: productMetaDescription,
+  twitterImage: productMetaImage,
+  twitterImageAlt: computed(() => producto.value?.nombre || 'Logotipo de YBcell')
+})
+
+useHead({
+  link: [
+    { rel: 'canonical', href: canonicalUrl },
+    { rel: 'icon', type: 'image/jpeg', href: '/logo.jpeg' }
+  ]
+})
 
 const productImages = computed(() => {
   if (!producto.value) return []
@@ -313,6 +391,7 @@ const contactSeller = computed(() => (
 ))
 
 const loadProduct = async () => {
+  const requestVersion = ++productRequestVersion
   loading.value = true
   errorMsg.value = ''
   producto.value = null
@@ -324,26 +403,17 @@ const loadProduct = async () => {
   }
 
   try {
-    const params = new URLSearchParams({ limit: '1000', page: '1' })
-    const response = await $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
-    if (!Array.isArray(response?.data)) {
-      throw new Error('La respuesta del producto no tiene el formato esperado.')
-    }
-
-    const rawProduct = response.data.find((item) => {
-      const id = item.id_servicio ?? item.id
-      return id !== null && id !== undefined && String(id) === productId
-    })
-    if (rawProduct) {
-      producto.value = mapCatalogProduct(rawProduct, apiBaseUrl)
-      selectedImage.value = producto.value.imagen || productImages.value[0] || ''
-      selectedImageError.value = false
-    }
+    const loadedProduct = await fetchProduct(productId.trim())
+    if (requestVersion !== productRequestVersion) return
+    producto.value = loadedProduct
+    selectedImage.value = producto.value?.imagen || productImages.value[0] || ''
+    selectedImageError.value = false
   } catch (error) {
+    if (requestVersion !== productRequestVersion) return
     console.error('Error cargando el producto:', error)
     errorMsg.value = error?.data?.message || error?.message || 'No se pudo cargar el producto.'
   } finally {
-    loading.value = false
+    if (requestVersion === productRequestVersion) loading.value = false
   }
 }
 
@@ -424,7 +494,7 @@ const shareProduct = async () => {
   }
 }
 
-onMounted(loadProduct)
+watch(() => route.query.id, loadProduct)
 
 onUnmounted(() => {
   document.body.style.overflow = previousBodyOverflow
