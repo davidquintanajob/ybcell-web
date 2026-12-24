@@ -86,7 +86,8 @@
                   :src="producto.imagen"
                   :alt="producto.nombre"
                   class="h-full max-h-28 w-full object-contain transition-transform duration-300 group-hover:scale-110 sm:max-h-32 md:max-h-40"
-                  loading="lazy"
+                  :loading="index < 4 ? 'eager' : 'lazy'"
+                  :fetchpriority="index === 0 ? 'high' : 'auto'"
                   decoding="async"
                 />
                 <span class="absolute left-1 top-1 rounded-full bg-gradient-to-r from-red-500 to-pink-500 px-1.5 py-0.5 text-[9px] font-bold text-white md:text-[10px]">
@@ -241,7 +242,7 @@
       
       <!-- Tarjeta de Producto -->
       <article
-        v-for="producto in productosFiltrados"
+        v-for="(producto, index) in productosFiltrados"
         :key="producto.id"
         class="group flex flex-col overflow-hidden rounded-xl border border-gray-800 bg-gray-900 transition-all duration-300 hover:border-green-500/50 hover:shadow-[0_0_30px_rgba(74,222,128,0.15)] md:rounded-2xl"
       >
@@ -255,7 +256,7 @@
           <!-- Imagen -->
           <div class="relative flex h-36 w-full items-center justify-center overflow-hidden bg-gray-800 p-2 md:h-64 md:p-6">
           <div
-            v-if="producto.imagen && producto !== priorityImageProduct && !isImageLoaded(producto.id)"
+            v-if="producto.imagen && !isImageLoaded(producto.id)"
             class="absolute inset-0 animate-pulse bg-gray-800"
             aria-hidden="true"
           ></div>
@@ -263,12 +264,12 @@
             v-if="producto.imagen && !hasImageError(producto.id)"
             :src="producto.imagen" 
             :alt="producto.nombre"
-            :loading="producto === priorityImageProduct ? 'eager' : 'lazy'"
+            :loading="index < 4 ? 'eager' : 'lazy'"
             :fetchpriority="producto === priorityImageProduct ? 'high' : 'auto'"
             decoding="async"
             :class="[
               'object-contain w-full h-full transform group-hover:scale-110 transition-transform duration-500',
-              isImageLoaded(producto.id) || producto === priorityImageProduct ? 'opacity-100' : 'opacity-0'
+              isImageLoaded(producto.id) ? 'opacity-100' : 'opacity-0'
             ]"
             @load="markImageLoaded(producto.id)"
             @error="markImageLoaded(producto.id, true)"
