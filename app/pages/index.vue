@@ -637,13 +637,44 @@ const fetchProductsPage = async (categoryNames = [], page = 1, searchTerm = '', 
   }
 }
 
+const fetchAllOfferProducts = async () => {
+  const productsById = new Map()
+  const seenPageSignatures = new Set()
+  let page = 1
+  let pageResult = await fetchProductsPage([], page, '', true)
+
+  const addProducts = (products) => {
+    const signature = JSON.stringify(products.map((product) => product.id ?? product.nombre))
+    if (seenPageSignatures.has(signature)) {
+      throw new Error('La paginación de productos en oferta repitió una página.')
+    }
+    seenPageSignatures.add(signature)
+
+    products.forEach((product) => {
+      const key = product.id === null || product.id === undefined
+        ? `without-id:${productsById.size}`
+        : String(product.id)
+      if (!productsById.has(key)) productsById.set(key, product)
+    })
+  }
+
+  addProducts(pageResult.products)
+  while (pageResult.hasMore) {
+    page += 1
+    pageResult = await fetchProductsPage([], page, '', true)
+    addProducts(pageResult.products)
+  }
+
+  return [...productsById.values()]
+}
+
 const initialProductsKey = `catalog-products:${route.path}`
 const [
   { data: initialProductsPage, error: initialProductsError },
-  { data: initialOfferProductsPage, error: initialOfferProductsError }
+  { data: initialOfferProducts, error: initialOfferProductsError }
 ] = await Promise.all([
   useAsyncData(initialProductsKey, () => fetchProductsPage()),
-  useAsyncData(`${initialProductsKey}:offers`, () => fetchProductsPage([], 1, '', true))
+  useAsyncData(`${initialProductsKey}:offers`, fetchAllOfferProducts)
 ])
 
 if (initialProductsError.value) {
@@ -662,8 +693,8 @@ if (initialOfferProductsError.value) {
     initialOfferProductsError.value?.data?.message ||
     initialOfferProductsError.value?.message ||
     'No se pudieron cargar los productos en oferta.'
-} else if (initialOfferProductsPage.value) {
-  offerProductsData.value = initialOfferProductsPage.value.products
+} else if (initialOfferProducts.value) {
+  offerProductsData.value = initialOfferProducts.value
 }
 loading.value = false
 
@@ -1071,7 +1102,7 @@ const productosFiltrados = computed(() => {
 })
 
 const productosEnOferta = computed(() => (
-  offerProductsData.value.filter((producto) => producto.disponible && producto.oferta)
+  offerProductsData.value
 ))
 
 const offerCarouselPageCount = computed(() => (
