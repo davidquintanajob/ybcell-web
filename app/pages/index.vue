@@ -390,7 +390,7 @@
             <span
               v-for="category in producto.categorias"
               :key="category"
-              class="max-w-full truncate rounded-full border border-gray-700 bg-gray-950/70 px-1.5 py-0.5 text-[9px] font-medium leading-tight text-gray-400 md:text-[10px]"
+              class="max-w-full truncate rounded-full border border-gray-700 bg-gray-800 px-1.5 py-0.5 text-[9px] font-medium leading-tight text-gray-200 md:text-[10px]"
               :title="category"
             >
               {{ category }}
