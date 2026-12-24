@@ -28,7 +28,7 @@
           <h2 class="text-xl font-bold text-white md:text-2xl">Ofertas destacadas</h2>
           <p class="mt-1 text-sm text-gray-400">Aprovecha nuestros productos en oferta.</p>
         </div>
-        <div v-if="productosEnOferta.length > 1" class="flex shrink-0 gap-2">
+        <div v-if="productosEnOferta.length > 1 && offerCarouselMaxOffset > 0" class="flex shrink-0 gap-2">
           <button
             type="button"
             class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-700 bg-gray-900 text-gray-200 transition-colors hover:border-green-500 hover:text-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
@@ -56,22 +56,20 @@
         {{ offerErrorMsg }}
       </p>
 
-      <div v-if="productosEnOferta.length" class="overflow-hidden">
+      <div v-if="productosEnOferta.length" ref="offerCarouselViewport" class="overflow-hidden">
         <div
           ref="offerCarouselTrack"
           class="flex gap-4"
           :style="{
-            transform: `translate3d(-${offerCarouselIndex * offerCarouselStep}px, 0, 0)`,
+            transform: `translate3d(-${offerCarouselOffset}px, 0, 0)`,
             transition: offerCarouselTransition ? 'transform 500ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none'
           }"
           @transitionend="handleOfferCarouselTransitionEnd"
         >
           <article
-            v-for="(producto, index) in productosEnOfertaCarrusel"
+            v-for="(producto, index) in productosEnOferta"
             :key="`${index}-${producto.id}`"
             class="w-[40%] shrink-0 overflow-hidden rounded-xl border border-red-500/25 bg-gray-900 transition-colors hover:border-red-400/60 sm:w-[32%] md:w-[25%] lg:w-[21%]"
-            :aria-hidden="index >= productosEnOferta.length"
-            :inert="index >= productosEnOferta.length"
           >
             <button
               type="button"
@@ -522,12 +520,15 @@ const subcategoriasSeleccionadas = ref(new Set())
 const shareStatus = ref('')
 let productRequestVersion = 0
 const offerCarouselTrack = ref(null)
-const offerCarouselIndex = ref(0)
+const offerCarouselViewport = ref(null)
+const offerCarouselOffset = ref(0)
 const offerCarouselStep = ref(0)
+const offerCarouselMaxOffset = ref(0)
 const offerCarouselTransition = ref(true)
 const offerCarouselPaused = ref(false)
 const prefersReducedMotion = ref(false)
 let offerCarouselTimer = null
+let offerCarouselResetOnEnd = false
 
 const loadCategories = async () => {
   categoryErrorMsg.value = ''
@@ -1018,50 +1019,76 @@ const productosFiltrados = computed(() => {
 const productosEnOferta = computed(() => (
   offerProductsData.value.filter((producto) => producto.disponible && producto.oferta)
 ))
-const productosEnOfertaCarrusel = computed(() => [
-  ...productosEnOferta.value,
-  ...productosEnOferta.value,
-  ...productosEnOferta.value
-])
 
 const updateOfferCarouselStep = () => {
   const firstCard = offerCarouselTrack.value?.children[0]
   const secondCard = offerCarouselTrack.value?.children[1]
-  if (!firstCard || !secondCard) {
+  const viewportWidth = offerCarouselViewport.value?.clientWidth || 0
+  const track = offerCarouselTrack.value
+
+  if (!firstCard || !secondCard || !track) {
     offerCarouselStep.value = 0
+    offerCarouselMaxOffset.value = 0
+    offerCarouselOffset.value = 0
     return
   }
+
   offerCarouselStep.value = secondCard.offsetLeft - firstCard.offsetLeft
+  offerCarouselMaxOffset.value = Math.max(0, track.scrollWidth - viewportWidth)
+  offerCarouselOffset.value = Math.min(offerCarouselOffset.value, offerCarouselMaxOffset.value)
 }
 
 const moveOfferCarousel = (direction) => {
-  const offerCount = productosEnOferta.value.length
-  if (offerCount < 2 || offerCarouselIndex.value >= offerCount || !offerCarouselStep.value) return
+  if (offerCarouselMaxOffset.value <= 0 || !offerCarouselStep.value) return
 
-  if (direction < 0 && offerCarouselIndex.value === 0) {
+  if (direction < 0 && offerCarouselOffset.value === 0) {
     offerCarouselTransition.value = false
-    offerCarouselIndex.value = offerCount
+    offerCarouselResetOnEnd = false
+    offerCarouselOffset.value = offerCarouselMaxOffset.value
     nextTick(() => {
       requestAnimationFrame(() => {
         offerCarouselTransition.value = !prefersReducedMotion.value
-        offerCarouselIndex.value = offerCount - 1
       })
     })
     return
   }
 
+  if (direction > 0 && offerCarouselOffset.value >= offerCarouselMaxOffset.value) {
+    offerCarouselTransition.value = false
+    offerCarouselResetOnEnd = false
+    offerCarouselOffset.value = 0
+    nextTick(() => {
+      requestAnimationFrame(() => {
+        offerCarouselTransition.value = !prefersReducedMotion.value
+      })
+    })
+    return
+  }
+
+  const nextOffset = direction < 0
+    ? Math.max(0, offerCarouselOffset.value - offerCarouselStep.value)
+    : Math.min(offerCarouselMaxOffset.value, offerCarouselOffset.value + offerCarouselStep.value)
+
   offerCarouselTransition.value = !prefersReducedMotion.value
-  offerCarouselIndex.value += direction
-  if (prefersReducedMotion.value && offerCarouselIndex.value >= offerCount) {
-    offerCarouselIndex.value = 0
+  offerCarouselResetOnEnd = direction > 0 && nextOffset >= offerCarouselMaxOffset.value
+  offerCarouselOffset.value = nextOffset
+
+  if (prefersReducedMotion.value && offerCarouselResetOnEnd) {
+    offerCarouselOffset.value = 0
+    offerCarouselResetOnEnd = false
   }
 }
 
 const handleOfferCarouselTransitionEnd = (event) => {
-  if (event.target !== offerCarouselTrack.value || offerCarouselIndex.value < productosEnOferta.value.length) return
+  if (
+    event.target !== offerCarouselTrack.value ||
+    !offerCarouselResetOnEnd ||
+    offerCarouselOffset.value < offerCarouselMaxOffset.value
+  ) return
 
   offerCarouselTransition.value = false
-  offerCarouselIndex.value = 0
+  offerCarouselOffset.value = 0
+  offerCarouselResetOnEnd = false
   nextTick(() => {
     requestAnimationFrame(() => {
       offerCarouselTransition.value = !prefersReducedMotion.value
@@ -1070,7 +1097,8 @@ const handleOfferCarouselTransitionEnd = (event) => {
 }
 
 watch(productosEnOferta, () => {
-  offerCarouselIndex.value = 0
+  offerCarouselOffset.value = 0
+  offerCarouselResetOnEnd = false
   nextTick(updateOfferCarouselStep)
 })
 
