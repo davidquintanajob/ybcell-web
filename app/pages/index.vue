@@ -88,23 +88,23 @@
               </h3>
               <div class="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-lg bg-gray-800 p-2 sm:p-3">
                 <span
-                  v-if="producto.imagen && (!productImagesReady || !isImageLoaded(producto.id)) && !hasImageError(producto.id)"
+                  v-if="producto.imagen && index < offerCarouselIndex + offerCarouselVisibleCount * 2 && (!productImagesReady || !isOfferImageLoaded(producto.id)) && !hasOfferImageError(producto.id)"
                   class="absolute h-7 w-7 animate-spin rounded-full border-2 border-gray-600 border-t-green-400"
                   role="status"
                   aria-label="Cargando imagen"
                 ></span>
                 <img
-                  v-if="producto.imagen && productImagesReady && !hasImageError(producto.id)"
+                  v-if="producto.imagen && productImagesReady && !hasOfferImageError(producto.id)"
                   :src="producto.imagen"
                   :alt="producto.nombre"
                   class="h-full max-h-28 w-full object-contain transition-transform duration-300 group-hover:scale-110 sm:max-h-32 md:max-h-40"
-                  :loading="index < 4 ? 'eager' : 'lazy'"
+                  :loading="index < offerCarouselIndex + offerCarouselVisibleCount * 2 ? 'eager' : 'lazy'"
                   :fetchpriority="index === 0 ? 'high' : 'auto'"
                   decoding="async"
-                  @load="markImageLoaded(producto.id)"
-                  @error="markImageLoaded(producto.id, true)"
+                  @load="markOfferImageLoaded(producto.id)"
+                  @error="markOfferImageLoaded(producto.id, true)"
                 />
-                <span v-if="hasImageError(producto.id)" class="text-xs text-gray-500">Imagen no disponible</span>
+                <span v-if="hasOfferImageError(producto.id)" class="text-xs text-gray-500">Imagen no disponible</span>
                 <span v-else-if="!producto.imagen" class="text-xs text-gray-500">Sin imagen</span>
                 <span class="absolute left-1 top-1 rounded-full bg-gradient-to-r from-red-500 to-pink-500 px-1.5 py-0.5 text-[9px] font-bold text-white md:text-[10px]">
                   OFERTA
@@ -559,6 +559,8 @@ const offerErrorMsg = ref('')
 const categoryErrorMsg = ref('')
 const loadedImageIds = ref(new Set())
 const imageErrorIds = ref(new Set())
+const loadedOfferImageIds = ref(new Set())
+const offerImageErrorIds = ref(new Set())
 const productImagesReady = ref(false)
 const busqueda = ref('')
 const filtroActivo = ref('')
@@ -611,7 +613,9 @@ const fetchProductsPage = async (categoryNames = [], page = 1, searchTerm = '', 
   if (searchTerm.trim()) params.set('nombre', searchTerm.trim())
   if (offersOnly) params.set('en_oferta', 'true')
 
-  const response = await $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
+  const response = await $fetch(`${apiBaseUrl}/productos?${params.toString()}`, {
+    cache: 'no-store'
+  })
   if (!Array.isArray(response?.data)) {
     throw new Error('La respuesta del catálogo no tiene el formato esperado.')
   }
@@ -698,6 +702,19 @@ if (initialOfferProductsError.value) {
 }
 loading.value = false
 
+const refreshOfferProducts = async () => {
+  try {
+    offerProductsData.value = await fetchAllOfferProducts()
+    offerErrorMsg.value = ''
+  } catch (error) {
+    console.error('Error actualizando los productos en oferta:', error)
+    offerErrorMsg.value =
+      error?.data?.message ||
+      error?.message ||
+      'No se pudieron actualizar los productos en oferta.'
+  }
+}
+
 const loadProducts = async (
   categoryNames = selectedCategoryNames.value,
   searchTerm = filtroActivo.value
@@ -736,9 +753,19 @@ const markImageLoaded = (productId, hasError = false) => {
   if (hasError) imageErrorIds.value = new Set(imageErrorIds.value).add(productId)
 }
 
+const isOfferImageLoaded = (productId) => loadedOfferImageIds.value.has(productId)
+
+const hasOfferImageError = (productId) => offerImageErrorIds.value.has(productId)
+
+const markOfferImageLoaded = (productId, hasError = false) => {
+  loadedOfferImageIds.value = new Set(loadedOfferImageIds.value).add(productId)
+  if (hasError) offerImageErrorIds.value = new Set(offerImageErrorIds.value).add(productId)
+}
+
 onMounted(() => {
   if (!initialProductsPage.value || initialProductsError.value) loadProducts()
   loadCategories()
+  refreshOfferProducts()
 
   productImagesLoadTimer = window.setTimeout(() => {
     productImagesReady.value = true
