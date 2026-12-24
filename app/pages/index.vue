@@ -559,7 +559,7 @@ const fetchProductsPage = async (categoryNames = [], page = 1, searchTerm = '', 
   })
   if (categoriesToLoad.length) params.set('categoria', categoriesToLoad.join(';'))
   if (searchTerm.trim()) params.set('nombre', searchTerm.trim())
-  if (offersOnly) params.set('is_oferta', 'true')
+  if (offersOnly) params.set('en_oferta', 'true')
 
   const response = await $fetch(`${apiBaseUrl}/productos?${params.toString()}`)
   if (!Array.isArray(response?.data)) {
