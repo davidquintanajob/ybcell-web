@@ -81,15 +81,25 @@
                 {{ producto.nombre }}
               </h3>
               <div class="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden rounded-lg bg-gray-800 p-2 sm:p-3">
+                <span
+                  v-if="producto.imagen && (!productImagesReady || !isImageLoaded(producto.id)) && !hasImageError(producto.id)"
+                  class="absolute h-7 w-7 animate-spin rounded-full border-2 border-gray-600 border-t-green-400"
+                  role="status"
+                  aria-label="Cargando imagen"
+                ></span>
                 <img
-                  v-if="producto.imagen"
+                  v-if="producto.imagen && productImagesReady && !hasImageError(producto.id)"
                   :src="producto.imagen"
                   :alt="producto.nombre"
                   class="h-full max-h-28 w-full object-contain transition-transform duration-300 group-hover:scale-110 sm:max-h-32 md:max-h-40"
                   :loading="index < 4 ? 'eager' : 'lazy'"
                   :fetchpriority="index === 0 ? 'high' : 'auto'"
                   decoding="async"
+                  @load="markImageLoaded(producto.id)"
+                  @error="markImageLoaded(producto.id, true)"
                 />
+                <span v-if="hasImageError(producto.id)" class="text-xs text-gray-500">Imagen no disponible</span>
+                <span v-else-if="!producto.imagen" class="text-xs text-gray-500">Sin imagen</span>
                 <span class="absolute left-1 top-1 rounded-full bg-gradient-to-r from-red-500 to-pink-500 px-1.5 py-0.5 text-[9px] font-bold text-white md:text-[10px]">
                   OFERTA
                 </span>
@@ -256,12 +266,15 @@
           <!-- Imagen -->
           <div class="relative flex h-36 w-full items-center justify-center overflow-hidden bg-gray-800 p-2 md:h-64 md:p-6">
           <div
-            v-if="producto.imagen && !isImageLoaded(producto.id)"
-            class="absolute inset-0 animate-pulse bg-gray-800"
-            aria-hidden="true"
-          ></div>
+            v-if="producto.imagen && (!productImagesReady || !isImageLoaded(producto.id)) && !hasImageError(producto.id)"
+            class="absolute inset-0 flex items-center justify-center bg-gray-800/80"
+            role="status"
+            :aria-label="`Cargando imagen de ${producto.nombre}`"
+          >
+            <span class="h-8 w-8 animate-spin rounded-full border-2 border-gray-600 border-t-green-400" aria-hidden="true"></span>
+          </div>
           <img
-            v-if="producto.imagen && !hasImageError(producto.id)"
+            v-if="producto.imagen && productImagesReady && !hasImageError(producto.id)"
             :src="producto.imagen" 
             :alt="producto.nombre"
             :loading="index < 4 ? 'eager' : 'lazy'"
@@ -514,6 +527,7 @@ const offerErrorMsg = ref('')
 const categoryErrorMsg = ref('')
 const loadedImageIds = ref(new Set())
 const imageErrorIds = ref(new Set())
+const productImagesReady = ref(false)
 const busqueda = ref('')
 const filtroActivo = ref('')
 const categoriaPadreActiva = ref(null)
@@ -530,6 +544,7 @@ const offerCarouselPaused = ref(false)
 const prefersReducedMotion = ref(false)
 let offerCarouselTimer = null
 let offerCarouselResetOnEnd = false
+let productImagesLoadTimer = null
 
 const loadCategories = async () => {
   categoryErrorMsg.value = ''
@@ -661,6 +676,10 @@ onMounted(() => {
   if (!initialProductsPage.value || initialProductsError.value) loadProducts()
   loadCategories()
 
+  productImagesLoadTimer = window.setTimeout(() => {
+    productImagesReady.value = true
+  }, 3000)
+
   prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   nextTick(updateOfferCarouselStep)
   window.addEventListener('resize', updateOfferCarouselStep)
@@ -679,6 +698,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   productsObserver?.disconnect()
+  if (productImagesLoadTimer) window.clearTimeout(productImagesLoadTimer)
   window.removeEventListener('resize', updateOfferCarouselStep)
   if (offerCarouselTimer) window.clearInterval(offerCarouselTimer)
 })
