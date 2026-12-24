@@ -28,7 +28,7 @@
           <h2 class="text-xl font-bold text-white md:text-2xl">Ofertas destacadas</h2>
           <p class="mt-1 text-sm text-gray-400">Aprovecha nuestros productos en oferta.</p>
         </div>
-        <div v-if="productosEnOferta.length > 1 && offerCarouselMaxOffset > 0" class="flex shrink-0 gap-2">
+        <div v-if="offerCarouselPageCount > 1" class="flex shrink-0 gap-2">
           <button
             type="button"
             class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gray-700 bg-gray-900 text-gray-200 transition-colors hover:border-green-500 hover:text-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
@@ -56,20 +56,26 @@
         {{ offerErrorMsg }}
       </p>
 
-      <div v-if="productosEnOferta.length" ref="offerCarouselViewport" class="overflow-hidden">
+      <div
+        v-if="productosEnOferta.length"
+        ref="offerCarouselViewport"
+        class="touch-pan-y overflow-hidden"
+        @touchstart.passive="handleOfferTouchStart"
+        @touchend.passive="handleOfferTouchEnd"
+        @touchcancel="offerCarouselPaused = false"
+      >
         <div
           ref="offerCarouselTrack"
           class="flex gap-4"
           :style="{
-            transform: `translate3d(-${offerCarouselOffset}px, 0, 0)`,
+            transform: `translate3d(-${offerCarouselIndex * offerCarouselStep}px, 0, 0)`,
             transition: offerCarouselTransition ? 'transform 500ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none'
           }"
-          @transitionend="handleOfferCarouselTransitionEnd"
         >
           <article
             v-for="(producto, index) in productosEnOferta"
             :key="`${index}-${producto.id}`"
-            class="w-[40%] shrink-0 overflow-hidden rounded-xl border border-red-500/25 bg-gray-900 transition-colors hover:border-red-400/60 sm:w-[32%] md:w-[25%] lg:w-[21%]"
+            class="w-[calc(50%_-_0.5rem)] shrink-0 overflow-hidden rounded-xl border border-red-500/25 bg-gray-900 transition-colors hover:border-red-400/60 sm:w-[32%] md:w-[25%] lg:w-[21%]"
           >
             <button
               type="button"
@@ -115,6 +121,32 @@
             </button>
           </article>
         </div>
+      </div>
+      <div
+        v-if="offerCarouselPageCount > 1"
+        class="mt-3 flex w-full gap-1.5"
+        role="progressbar"
+        :aria-label="`Ofertas, grupo ${offerCarouselPageIndex + 1} de ${offerCarouselPageCount}`"
+        :aria-valuemin="1"
+        :aria-valuemax="offerCarouselPageCount"
+        :aria-valuenow="offerCarouselPageIndex + 1"
+      >
+        <span
+          v-for="segment in offerCarouselPageCount"
+          :key="`${segment}-${offerCarouselProgressCycle}`"
+          class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-700"
+          aria-hidden="true"
+        >
+          <span
+            class="block h-full rounded-full bg-gradient-to-r from-green-400 to-blue-400"
+            :class="[
+              segment - 1 < offerCarouselPageIndex ? 'w-full' : '',
+              segment - 1 === offerCarouselPageIndex
+                ? ['offer-progress-fill', { 'offer-progress-paused': offerCarouselPaused }]
+                : 'w-0'
+            ]"
+          ></span>
+        </span>
       </div>
     </section>
 
@@ -536,14 +568,15 @@ const shareStatus = ref('')
 let productRequestVersion = 0
 const offerCarouselTrack = ref(null)
 const offerCarouselViewport = ref(null)
-const offerCarouselOffset = ref(0)
+const offerCarouselIndex = ref(0)
 const offerCarouselStep = ref(0)
-const offerCarouselMaxOffset = ref(0)
+const offerCarouselVisibleCount = ref(1)
+const offerCarouselProgressCycle = ref(0)
 const offerCarouselTransition = ref(true)
 const offerCarouselPaused = ref(false)
 const prefersReducedMotion = ref(false)
 let offerCarouselTimer = null
-let offerCarouselResetOnEnd = false
+let offerCarouselTouchStartX = null
 let productImagesLoadTimer = null
 
 const loadCategories = async () => {
@@ -1041,31 +1074,54 @@ const productosEnOferta = computed(() => (
   offerProductsData.value.filter((producto) => producto.disponible && producto.oferta)
 ))
 
+const offerCarouselPageCount = computed(() => (
+  Math.ceil(productosEnOferta.value.length / offerCarouselVisibleCount.value)
+))
+const offerCarouselPageIndex = computed(() => (
+  Math.floor(offerCarouselIndex.value / offerCarouselVisibleCount.value)
+))
+
 const updateOfferCarouselStep = () => {
   const firstCard = offerCarouselTrack.value?.children[0]
   const secondCard = offerCarouselTrack.value?.children[1]
   const viewportWidth = offerCarouselViewport.value?.clientWidth || 0
-  const track = offerCarouselTrack.value
 
-  if (!firstCard || !secondCard || !track) {
+  if (!firstCard || !secondCard) {
     offerCarouselStep.value = 0
-    offerCarouselMaxOffset.value = 0
-    offerCarouselOffset.value = 0
+    offerCarouselVisibleCount.value = Math.max(1, productosEnOferta.value.length)
+    offerCarouselIndex.value = 0
     return
   }
 
   offerCarouselStep.value = secondCard.offsetLeft - firstCard.offsetLeft
-  offerCarouselMaxOffset.value = Math.max(0, track.scrollWidth - viewportWidth)
-  offerCarouselOffset.value = Math.min(offerCarouselOffset.value, offerCarouselMaxOffset.value)
+  const gap = offerCarouselStep.value - firstCard.getBoundingClientRect().width
+  const visibleCount = Math.max(1, Math.floor((viewportWidth + gap) / offerCarouselStep.value))
+  if (visibleCount !== offerCarouselVisibleCount.value) {
+    offerCarouselVisibleCount.value = visibleCount
+    offerCarouselIndex.value = 0
+    offerCarouselProgressCycle.value += 1
+  }
 }
 
 const moveOfferCarousel = (direction) => {
-  if (offerCarouselMaxOffset.value <= 0 || !offerCarouselStep.value) return
+  const offerCount = productosEnOferta.value.length
+  if (offerCarouselPageCount.value < 2 || !offerCarouselStep.value) return
 
-  if (direction < 0 && offerCarouselOffset.value === 0) {
+  const lastPageIndex = Math.floor((offerCount - 1) / offerCarouselVisibleCount.value) *
+    offerCarouselVisibleCount.value
+  const nextIndex = direction < 0
+    ? offerCarouselIndex.value === 0
+      ? lastPageIndex
+      : Math.max(0, offerCarouselIndex.value - offerCarouselVisibleCount.value)
+    : offerCarouselIndex.value + offerCarouselVisibleCount.value >= offerCount
+      ? 0
+      : offerCarouselIndex.value + offerCarouselVisibleCount.value
+  const shouldJumpToStart = direction > 0 && nextIndex === 0
+
+  if (shouldJumpToStart) {
     offerCarouselTransition.value = false
-    offerCarouselResetOnEnd = false
-    offerCarouselOffset.value = offerCarouselMaxOffset.value
+    offerCarouselIndex.value = 0
+    offerCarouselProgressCycle.value += 1
     nextTick(() => {
       requestAnimationFrame(() => {
         offerCarouselTransition.value = !prefersReducedMotion.value
@@ -1074,10 +1130,10 @@ const moveOfferCarousel = (direction) => {
     return
   }
 
-  if (direction > 0 && offerCarouselOffset.value >= offerCarouselMaxOffset.value) {
+  if (direction < 0 && offerCarouselIndex.value === 0) {
     offerCarouselTransition.value = false
-    offerCarouselResetOnEnd = false
-    offerCarouselOffset.value = 0
+    offerCarouselIndex.value = nextIndex
+    offerCarouselProgressCycle.value += 1
     nextTick(() => {
       requestAnimationFrame(() => {
         offerCarouselTransition.value = !prefersReducedMotion.value
@@ -1085,41 +1141,30 @@ const moveOfferCarousel = (direction) => {
     })
     return
   }
-
-  const nextOffset = direction < 0
-    ? Math.max(0, offerCarouselOffset.value - offerCarouselStep.value)
-    : Math.min(offerCarouselMaxOffset.value, offerCarouselOffset.value + offerCarouselStep.value)
-
   offerCarouselTransition.value = !prefersReducedMotion.value
-  offerCarouselResetOnEnd = direction > 0 && nextOffset >= offerCarouselMaxOffset.value
-  offerCarouselOffset.value = nextOffset
-
-  if (prefersReducedMotion.value && offerCarouselResetOnEnd) {
-    offerCarouselOffset.value = 0
-    offerCarouselResetOnEnd = false
-  }
+  offerCarouselIndex.value = nextIndex
+  offerCarouselProgressCycle.value += 1
 }
 
-const handleOfferCarouselTransitionEnd = (event) => {
-  if (
-    event.target !== offerCarouselTrack.value ||
-    !offerCarouselResetOnEnd ||
-    offerCarouselOffset.value < offerCarouselMaxOffset.value
-  ) return
+const handleOfferTouchStart = (event) => {
+  offerCarouselTouchStartX = event.changedTouches[0]?.clientX ?? null
+  offerCarouselPaused.value = true
+}
 
-  offerCarouselTransition.value = false
-  offerCarouselOffset.value = 0
-  offerCarouselResetOnEnd = false
-  nextTick(() => {
-    requestAnimationFrame(() => {
-      offerCarouselTransition.value = !prefersReducedMotion.value
-    })
-  })
+const handleOfferTouchEnd = (event) => {
+  const touchEndX = event.changedTouches[0]?.clientX
+  const swipeDistance = offerCarouselTouchStartX === null || touchEndX === undefined
+    ? 0
+    : touchEndX - offerCarouselTouchStartX
+  offerCarouselTouchStartX = null
+  offerCarouselPaused.value = false
+
+  if (Math.abs(swipeDistance) >= 40) moveOfferCarousel(swipeDistance < 0 ? 1 : -1)
 }
 
 watch(productosEnOferta, () => {
-  offerCarouselOffset.value = 0
-  offerCarouselResetOnEnd = false
+  offerCarouselIndex.value = 0
+  offerCarouselProgressCycle.value += 1
   nextTick(updateOfferCarouselStep)
 })
 
@@ -1133,6 +1178,24 @@ const priorityImageProduct = computed(() => (
 </script>
 
 <style scoped>
+.offer-progress-fill {
+  animation: offer-progress 4.5s linear forwards;
+}
+
+.offer-progress-paused {
+  animation-play-state: paused;
+}
+
+@keyframes offer-progress {
+  from {
+    width: 0;
+  }
+
+  to {
+    width: 100%;
+  }
+}
+
 .category-panel-enter-active,
 .category-panel-leave-active {
   max-height: 50rem;
@@ -1149,6 +1212,11 @@ const priorityImageProduct = computed(() => (
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .offer-progress-fill {
+    animation: none;
+    width: 100%;
+  }
+
   .category-panel-enter-active,
   .category-panel-leave-active {
     transition: none;
