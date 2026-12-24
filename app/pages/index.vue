@@ -336,16 +336,6 @@
             ¡OFERTA!
           </span>
 
-          <!-- Etiqueta de categoría -->
-          <div class="absolute top-2 right-2 z-10 flex max-w-[70%] flex-wrap justify-end gap-1 md:top-4 md:right-4">
-            <span
-              v-for="category in producto.categorias"
-              :key="category"
-              class="rounded-full border border-gray-700 bg-gray-950/80 px-2 py-1 text-[10px] font-bold text-gray-300 backdrop-blur-sm md:px-3 md:text-xs"
-            >
-              {{ category }}
-            </span>
-          </div>
           </div>
         </button>
 
@@ -391,6 +381,21 @@
         </div>
 
         <div class="flex w-full flex-grow flex-col p-3 md:p-6">
+          <div
+            v-if="producto.categorias.length"
+            class="mb-2 flex flex-wrap justify-end gap-1"
+            role="group"
+            :aria-label="`Categorías: ${producto.categorias.join(', ')}`"
+          >
+            <span
+              v-for="category in producto.categorias"
+              :key="category"
+              class="max-w-full truncate rounded-full border border-gray-700 bg-gray-950/70 px-1.5 py-0.5 text-[9px] font-medium leading-tight text-gray-400 md:text-[10px]"
+              :title="category"
+            >
+              {{ category }}
+            </span>
+          </div>
           <button
             type="button"
             class="mb-3 w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-500"
