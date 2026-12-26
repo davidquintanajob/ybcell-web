@@ -1,22 +1,155 @@
 <!-- app/pages/index.vue -->
 <template>
-  <div class="container mx-auto px-2 md:px-4 py-8 md:py-12">
-    <!-- Hero Section -->
-    <div class="text-center mb-8 md:mb-12 relative">
-      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-green-500/20 blur-[100px] rounded-full"></div>
-      <div class="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-500/20 blur-[100px] rounded-full"></div>
-      
-      <h1 class="text-3xl md:text-6xl font-extrabold mb-4 relative z-10">
-        Catálogo <span class="bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent">YBcell</span>
-      </h1>
-      <p class="text-gray-400 text-sm md:text-xl max-w-2xl mx-auto relative z-10">
-        Explora nuestra selección de equipos de alta gama y accesorios tecnológicos.
-      </p>
-    </div>
+  <div class="container mx-auto px-2 py-3 md:px-4 md:py-6">
+    <section
+      class="relative isolate mb-8 flex min-h-[min(78svh,52rem)] touch-pan-y flex-col overflow-hidden rounded-[2rem] border border-gray-800 bg-gray-950 shadow-[0_0_60px_rgba(74,222,128,0.12)] md:mb-10 md:min-h-[min(82svh,56rem)]"
+      aria-label="Presentación de YBcell"
+      @mouseenter="presentationCarouselPaused = true"
+      @mouseleave="presentationCarouselPaused = false"
+      @focusin="presentationCarouselPaused = true"
+      @focusout="presentationCarouselPaused = false"
+      @touchstart.passive="handlePresentationTouchStart"
+      @touchend.passive="handlePresentationTouchEnd"
+      @touchcancel="presentationCarouselPaused = false"
+    >
+      <div class="absolute inset-0 bg-gradient-to-br from-green-500/20 via-gray-950 to-blue-500/20">
+        <img
+          v-if="presentationImages.length"
+          :src="presentationImages[presentationImageIndex]"
+          :alt="`Imagen de presentación ${presentationImageIndex + 1}`"
+          class="h-full w-full object-cover object-[78%_center] opacity-85 sm:object-[76%_center] md:object-[72%_center]"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </div>
+      <div
+        class="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/55 to-gray-950/10"
+        style="-webkit-mask-image: linear-gradient(to right, black 0%, transparent 100%); mask-image: linear-gradient(to right, black 0%, transparent 100%);"
+      ></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-gray-950/50 via-transparent to-transparent"></div>
+
+      <div class="relative z-10 flex min-h-[inherit] flex-1 flex-col p-5 sm:p-8 md:p-10 lg:p-12">
+        <nav class="flex flex-wrap items-center gap-2 sm:gap-3" aria-label="Accesos rápidos">
+          <NuxtLink
+            to="/servicios"
+            class="inline-flex min-h-10 items-center rounded-full border border-white/20 bg-gray-950/45 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-blue-300 hover:bg-blue-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="mr-2 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 001.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <circle cx="12" cy="12" r="3" stroke-width="2" />
+            </svg>
+            Servicios
+          </NuxtLink>
+          <NuxtLink
+            to="/quienes-somos"
+            class="inline-flex min-h-10 items-center rounded-full border border-white/20 bg-gray-950/45 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-purple-300 hover:bg-purple-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-300"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="mr-2 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            Quiénes somos
+          </NuxtLink>
+          <NuxtLink
+            to="/ubicacion"
+            class="inline-flex min-h-10 items-center rounded-full border border-white/20 bg-gray-950/45 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-green-300 hover:bg-green-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-300"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="mr-2 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Ubicación
+          </NuxtLink>
+        </nav>
+
+        <div class="my-auto max-w-3xl py-8 sm:py-12">
+          <h1 class="text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
+            Catálogo
+            <span class="bg-gradient-to-r from-green-300 via-green-400 to-blue-400 bg-clip-text text-transparent">
+              YBcell
+            </span>
+          </h1>
+          <div class="mt-6 flex flex-wrap gap-3 sm:mt-8">
+            <button
+              type="button"
+              class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-green-400 px-6 py-3 font-bold text-gray-950 shadow-[0_0_24px_rgba(74,222,128,0.3)] transition-colors hover:bg-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950"
+              @click="scrollToCatalog"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6Zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6ZM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2Zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2Z" />
+              </svg>
+              Explorar catálogo
+            </button>
+            <NuxtLink
+              to="/ubicacion"
+              class="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/5 px-6 py-3 font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              Cómo llegar
+            </NuxtLink>
+          </div>
+        </div>
+
+        <div class="flex min-h-10 items-end justify-between gap-4">
+          <p
+            v-if="presentationImagesError"
+            class="max-w-md text-sm text-red-200"
+            role="alert"
+          >
+            {{ presentationImagesError }}
+            <button type="button" class="ml-2 underline hover:text-white" @click="loadPresentationImages">
+              Reintentar
+            </button>
+          </p>
+          <div
+            v-if="presentationImages.length > 1"
+            class="flex items-center gap-2"
+            role="group"
+            aria-label="Seleccionar imagen de presentación"
+          >
+            <button
+              v-for="(image, index) in presentationImages"
+              :key="`${index}-${image}`"
+              type="button"
+              class="h-2.5 rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-green-300 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950"
+              :class="index === presentationImageIndex ? 'w-8 bg-green-400' : 'w-2.5 bg-white/50 hover:bg-white/80'"
+              :aria-label="`Mostrar imagen de presentación ${index + 1}`"
+              :aria-current="index === presentationImageIndex ? 'true' : undefined"
+              @click="presentationImageIndex = index"
+            ></button>
+          </div>
+          <div v-if="presentationImages.length > 1" class="flex items-center gap-2">
+            <button
+              type="button"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-gray-950/40 text-white backdrop-blur-md transition-colors hover:border-green-300 hover:text-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-300"
+              aria-label="Ver imagen de presentación anterior"
+              @click="movePresentationImage(-1)"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m15 19-7-7 7-7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-gray-950/40 text-white backdrop-blur-md transition-colors hover:border-green-300 hover:text-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-300"
+              aria-label="Ver imagen de presentación siguiente"
+              @click="movePresentationImage(1)"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 5 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <section
       v-if="productosEnOferta.length || offerErrorMsg"
-      class="relative z-10 mb-8 md:mb-10"
+      class="relative z-10 mb-8 scroll-mt-24 md:mb-10"
+      id="ofertas"
       aria-label="Productos en oferta"
       @mouseenter="offerCarouselPaused = true"
       @mouseleave="offerCarouselPaused = false"
@@ -151,7 +284,7 @@
     </section>
 
     <!-- Barra de Búsqueda -->
-    <div class="max-w-2xl mx-auto mb-6 md:mb-8 relative z-20">
+    <div id="catalogo" class="max-w-2xl mx-auto mb-6 md:mb-8 relative z-20 scroll-mt-24">
       <div class="relative flex items-center">
         <input 
           v-model="busqueda" 
@@ -582,8 +715,14 @@ const offerCarouselProgressCycle = ref(0)
 const offerCarouselTransition = ref(true)
 const offerCarouselPaused = ref(false)
 const prefersReducedMotion = ref(false)
+const presentationImages = ref([])
+const presentationImagesError = ref('')
+const presentationImageIndex = ref(0)
+const presentationCarouselPaused = ref(false)
 let offerCarouselTimer = null
 let offerCarouselTouchStartX = null
+let presentationCarouselTimer = null
+let presentationTouchStartX = null
 let productImagesLoadTimer = null
 
 const loadCategories = async () => {
@@ -677,13 +816,25 @@ const fetchAllOfferProducts = async () => {
   return [...productsById.values()]
 }
 
+const fetchPresentationImages = async () => {
+  const response = await $fetch(`${apiBaseUrl}/config/images-presentation`, {
+    cache: 'no-store'
+  })
+  if (!Array.isArray(response?.images) || !response.images.every((url) => typeof url === 'string')) {
+    throw new Error('La respuesta de imágenes de presentación no tiene el formato esperado.')
+  }
+  return response.images
+}
+
 const initialProductsKey = `catalog-products:${route.path}`
 const [
   { data: initialProductsPage, error: initialProductsError },
-  { data: initialOfferProducts, error: initialOfferProductsError }
+  { data: initialOfferProducts, error: initialOfferProductsError },
+  { data: initialPresentationImages, error: initialPresentationImagesError }
 ] = await Promise.all([
   useAsyncData(initialProductsKey, () => fetchProductsPage()),
-  useAsyncData(`${initialProductsKey}:offers`, fetchAllOfferProducts)
+  useAsyncData(`${initialProductsKey}:offers`, fetchAllOfferProducts),
+  useAsyncData(`${initialProductsKey}:presentation-images`, fetchPresentationImages)
 ])
 
 if (initialProductsError.value) {
@@ -705,7 +856,60 @@ if (initialOfferProductsError.value) {
 } else if (initialOfferProducts.value) {
   offerProductsData.value = initialOfferProducts.value
 }
+if (initialPresentationImagesError.value) {
+  console.error('Error cargando las imágenes de presentación:', initialPresentationImagesError.value)
+  presentationImagesError.value =
+    initialPresentationImagesError.value?.data?.message ||
+    initialPresentationImagesError.value?.message ||
+    'No se pudieron cargar las imágenes de presentación.'
+} else if (initialPresentationImages.value) {
+  presentationImages.value = initialPresentationImages.value
+}
 loading.value = false
+
+const loadPresentationImages = async () => {
+  presentationImagesError.value = ''
+  try {
+    presentationImages.value = await fetchPresentationImages()
+    presentationImageIndex.value = 0
+  } catch (error) {
+    console.error('Error actualizando las imágenes de presentación:', error)
+    presentationImagesError.value =
+      error?.data?.message ||
+      error?.message ||
+      'No se pudieron cargar las imágenes de presentación.'
+  }
+}
+
+const movePresentationImage = (direction) => {
+  const imageCount = presentationImages.value.length
+  if (imageCount < 2) return
+  presentationImageIndex.value = (presentationImageIndex.value + direction + imageCount) % imageCount
+}
+
+const handlePresentationTouchStart = (event) => {
+  presentationTouchStartX = event.changedTouches[0]?.clientX ?? null
+  presentationCarouselPaused.value = true
+}
+
+const handlePresentationTouchEnd = (event) => {
+  const touchEndX = event.changedTouches[0]?.clientX
+  const swipeDistance = presentationTouchStartX === null || touchEndX === undefined
+    ? 0
+    : touchEndX - presentationTouchStartX
+  presentationTouchStartX = null
+  presentationCarouselPaused.value = false
+
+  if (Math.abs(swipeDistance) >= 40) movePresentationImage(swipeDistance < 0 ? 1 : -1)
+}
+
+const scrollToCatalog = () => {
+  const target = document.getElementById('ofertas') || document.getElementById('catalogo')
+  target?.scrollIntoView({
+    behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
+    block: 'start'
+  })
+}
 
 const refreshOfferProducts = async () => {
   try {
@@ -782,6 +986,15 @@ onMounted(() => {
   offerCarouselTimer = window.setInterval(() => {
     if (!offerCarouselPaused.value && !prefersReducedMotion.value) moveOfferCarousel(1)
   }, 4500)
+  presentationCarouselTimer = window.setInterval(() => {
+    if (
+      presentationImages.value.length > 1 &&
+      !presentationCarouselPaused.value &&
+      !prefersReducedMotion.value
+    ) {
+      movePresentationImage(1)
+    }
+  }, 5500)
 
   if (typeof IntersectionObserver === 'undefined') return
 
@@ -797,6 +1010,7 @@ onUnmounted(() => {
   if (productImagesLoadTimer) window.clearTimeout(productImagesLoadTimer)
   window.removeEventListener('resize', updateOfferCarouselStep)
   if (offerCarouselTimer) window.clearInterval(offerCarouselTimer)
+  if (presentationCarouselTimer) window.clearInterval(presentationCarouselTimer)
 })
 
 watch(loadMoreSentinel, (sentinel, previousSentinel) => {

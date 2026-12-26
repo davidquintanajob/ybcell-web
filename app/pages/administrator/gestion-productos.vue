@@ -13,6 +13,18 @@
             Administra, filtra y consulta el inventario del sistema.
           </p>
         </div>
+        <button
+          type="button"
+          class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-500/40 bg-blue-500/10 px-4 py-2 font-semibold text-blue-300 transition-colors hover:border-blue-400 hover:bg-blue-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          @click="presentationImagesModalOpen = true"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" stroke-width="2" />
+            <circle cx="8.5" cy="9" r="1.5" stroke-width="2" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 15-5-5L5 20" />
+          </svg>
+          Imágenes de presentación
+        </button>
         <NuxtLink
           to="/administrator/vendedores"
           class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-green-500/40 bg-green-500/10 px-4 py-2 font-semibold text-green-300 transition-colors hover:border-green-400 hover:bg-green-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
@@ -596,6 +608,13 @@
         @saved="handleProductSaved"
         @auth-error="handleAuthError"
       />
+      <ModalImagenesPresentacion
+        v-if="presentationImagesModalOpen"
+        :api-base-url="apiBaseUrl"
+        :token="getToken() || ''"
+        @close="presentationImagesModalOpen = false"
+        @auth-error="handleAuthError"
+      />
     </div>
   </div>
 </template>
@@ -603,6 +622,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import ModalEditarProducto from '~/components/administrator/ModalEditarProducto.vue'
+import ModalImagenesPresentacion from '~/components/administrator/ModalImagenesPresentacion.vue'
 import EstadoDisponibilidadIcono from '~/components/administrator/EstadoDisponibilidadIcono.vue'
 import { renderProductDescription } from '~/utils/product-description'
 
@@ -620,6 +640,7 @@ const categorias = ref([])
 const pagination = ref(null)
 const expandedProductIds = ref([])
 const selectedProduct = ref(null)
+const presentationImagesModalOpen = ref(false)
 const additionalFiltersVisible = ref(false)
 const categoriesLoading = ref(false)
 const categorySaving = ref(false)
