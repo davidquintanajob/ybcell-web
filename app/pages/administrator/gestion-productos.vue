@@ -576,7 +576,7 @@
       <!-- Paginación -->
       <div
         v-if="pagination && pagination.totalPages > 1"
-        class="flex items-center justify-center gap-3 mt-8"
+        class="mt-8 flex flex-wrap items-center justify-center gap-3"
       >
         <button
           @click="goToPage(pagination.currentPage - 1)"
@@ -595,6 +595,27 @@
         >
           Siguiente
         </button>
+        <form class="flex items-center gap-2" @submit.prevent="goToPage(pageToGo)">
+          <label for="product-page-input" class="sr-only">Ir a la página</label>
+          <input
+            id="product-page-input"
+            v-model.number="pageToGo"
+            type="number"
+            min="1"
+            :max="pagination.totalPages"
+            step="1"
+            class="h-10 w-20 rounded-lg border border-gray-700 bg-gray-950 px-3 text-center text-sm text-white focus:border-green-500 focus:outline-none focus:ring-1 focus:ring-green-500"
+            :disabled="loading"
+            aria-label="Número de página"
+          />
+          <button
+            type="submit"
+            :disabled="loading || !canGoToPage"
+            class="rounded-xl bg-green-500 px-4 py-2 font-semibold text-gray-950 transition-colors hover:bg-green-400 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Ir
+          </button>
+        </form>
       </div>
 
       <ModalEditarProducto
@@ -638,6 +659,7 @@ const productos = ref([])
 const tiendas = ref([])
 const categorias = ref([])
 const pagination = ref(null)
+const pageToGo = ref(1)
 const expandedProductIds = ref([])
 const selectedProduct = ref(null)
 const presentationImagesModalOpen = ref(false)
@@ -664,6 +686,13 @@ const filters = reactive({
 })
 
 const limit = 10
+const canGoToPage = computed(() => (
+  Number.isInteger(pageToGo.value) &&
+  Boolean(pagination.value) &&
+  pageToGo.value >= 1 &&
+  pageToGo.value <= Number(pagination.value.totalPages) &&
+  pageToGo.value !== Number(pagination.value.currentPage)
+))
 
 const openProductEditor = (producto) => {
   selectedProduct.value = producto
@@ -1008,6 +1037,10 @@ const loadProductos = async (page = 1) => {
 
     productos.value = response.data || []
     pagination.value = response.pagination || null
+    const currentPage = Number(pagination.value?.currentPage)
+    pageToGo.value = Number.isInteger(currentPage) && currentPage > 0
+      ? currentPage
+      : Number(page)
   } catch (error) {
     if (await handleAuthError(error)) return
     console.error('Error cargando productos:', error)
@@ -1040,8 +1073,13 @@ const resetFilters = () => {
 
 const goToPage = (page) => {
   if (!pagination.value) return
-  if (page < 1 || page > pagination.value.totalPages) return
-  loadProductos(page)
+  const targetPage = Number(page)
+  if (
+    !Number.isInteger(targetPage) ||
+    targetPage < 1 ||
+    targetPage > Number(pagination.value.totalPages)
+  ) return
+  loadProductos(targetPage)
 }
 
 const getStoreForAvailability = (producto, disponible) => (

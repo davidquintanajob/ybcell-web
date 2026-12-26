@@ -825,7 +825,7 @@ const fetchPresentationImages = async () => {
   const response = await $fetch(`${apiBaseUrl}/config/images-presentation`, {
     cache: 'no-store'
   })
-  if (!Array.isArray(response?.images) || !response.images.every((url) => typeof url === 'string')) {
+  if (!Array.isArray(response?.images) || !response.images.every((url) => typeof url === 'string' && url.trim())) {
     throw new Error('La respuesta de imágenes de presentación no tiene el formato esperado.')
   }
   return response.images
@@ -834,12 +834,10 @@ const fetchPresentationImages = async () => {
 const initialProductsKey = `catalog-products:${route.path}`
 const [
   { data: initialProductsPage, error: initialProductsError },
-  { data: initialOfferProducts, error: initialOfferProductsError },
-  { data: initialPresentationImages, error: initialPresentationImagesError }
+  { data: initialOfferProducts, error: initialOfferProductsError }
 ] = await Promise.all([
   useAsyncData(initialProductsKey, () => fetchProductsPage()),
-  useAsyncData(`${initialProductsKey}:offers`, fetchAllOfferProducts),
-  useAsyncData(`${initialProductsKey}:presentation-images`, fetchPresentationImages)
+  useAsyncData(`${initialProductsKey}:offers`, fetchAllOfferProducts)
 ])
 
 if (!sellerCode.value) {
@@ -881,15 +879,6 @@ if (initialOfferProductsError.value) {
     'No se pudieron cargar los productos en oferta.'
 } else if (initialOfferProducts.value) {
   offerProductsData.value = initialOfferProducts.value
-}
-if (initialPresentationImagesError.value) {
-  console.error('Error cargando las imágenes de presentación:', initialPresentationImagesError.value)
-  presentationImagesError.value =
-    initialPresentationImagesError.value?.data?.message ||
-    initialPresentationImagesError.value?.message ||
-    'No se pudieron cargar las imágenes de presentación.'
-} else if (initialPresentationImages.value) {
-  presentationImages.value = initialPresentationImages.value
 }
 loading.value = false
 
@@ -1001,6 +990,7 @@ onMounted(() => {
   if (!initialProductsPage.value || initialProductsError.value) loadProducts()
   loadCategories()
   refreshOfferProducts()
+  loadPresentationImages()
 
   productImagesLoadTimer = window.setTimeout(() => {
     productImagesReady.value = true

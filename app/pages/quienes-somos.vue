@@ -21,7 +21,7 @@
           <strong class="text-green-400">YBcell</strong> nació con una visión clara: acercar la mejor tecnología a las manos de nuestra comunidad. Lo que comenzó como un pequeño punto de venta especializado en equipos móviles, hoy se ha convertido en un referente local para los amantes de la tecnología.
         </p>
         <p class="text-gray-400 leading-relaxed text-lg">
-          Nos especializamos en la comercialización de celulares de alta gama (Android y Apple), wearables y accesorios electrónicos de las marcas más reconocidas del mundo. No solo vendemos dispositivos; ofrecemos asesoría experta para que encuentres exactamente lo que necesitas.
+          Nos especializamos en la comercialización de celulares de todas las gamas (Android y Apple), wearables y accesorios electrónicos de las marcas más reconocidas del mundo. No solo vendemos dispositivos; ofrecemos asesoría experta para que encuentres exactamente lo que necesitas.
         </p>
         
         <div class="bg-gray-900 border-l-4 border-green-500 p-6 rounded-r-xl mt-6">
