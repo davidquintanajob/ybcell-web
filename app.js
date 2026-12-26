@@ -218,6 +218,7 @@ app.use(
   '/vendedores',
   require('./routes/vendedorRoutes')({ Vendedor, Categoria })
 );
+app.use('/config', require('./routes/configRoutes'));
 /* --------------------------------------------------------------------------
  * 10) 404
  * ------------------------------------------------------------------------ */
