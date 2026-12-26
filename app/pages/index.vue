@@ -2,7 +2,7 @@
 <template>
   <div class="container mx-auto px-2 py-3 md:px-4 md:py-6">
     <section
-      class="relative isolate mb-8 flex min-h-[min(78svh,52rem)] touch-pan-y flex-col overflow-hidden rounded-[2rem] border border-gray-800 bg-gray-950 shadow-[0_0_60px_rgba(74,222,128,0.12)] md:mb-10 md:min-h-[min(82svh,56rem)]"
+      class="presentation-hero relative isolate mb-8 flex min-h-[min(78svh,52rem)] touch-pan-y flex-col overflow-hidden rounded-[2rem] border border-gray-800 bg-[#030712] shadow-[0_0_60px_rgba(74,222,128,0.12)] md:mb-10 md:min-h-[min(82svh,56rem)]"
       aria-label="Presentación de YBcell"
       @mouseenter="presentationCarouselPaused = true"
       @mouseleave="presentationCarouselPaused = false"
@@ -14,7 +14,7 @@
     >
       <div class="absolute inset-0 bg-gradient-to-br from-green-500/20 via-gray-950 to-blue-500/20">
         <img
-          v-if="presentationImages.length"
+          v-if="presentationImagesReady && presentationImages.length"
           :src="presentationImages[presentationImageIndex]"
           :alt="`Imagen de presentación ${presentationImageIndex + 1}`"
           class="h-full w-full object-cover object-[78%_center] opacity-85 sm:object-[76%_center] md:object-[72%_center]"
@@ -716,6 +716,7 @@ const offerCarouselTransition = ref(true)
 const offerCarouselPaused = ref(false)
 const prefersReducedMotion = ref(false)
 const presentationImages = ref([])
+const presentationImagesReady = ref(false)
 const presentationImagesError = ref('')
 const presentationImageIndex = ref(0)
 const presentationCarouselPaused = ref(false)
@@ -978,6 +979,7 @@ onMounted(() => {
 
   productImagesLoadTimer = window.setTimeout(() => {
     productImagesReady.value = true
+    presentationImagesReady.value = true
   }, 3000)
 
   prefersReducedMotion.value = window.matchMedia('(prefers-reduced-motion: reduce)').matches

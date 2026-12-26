@@ -138,3 +138,16 @@ html[data-theme="light"] [class~="placeholder-gray-500"]::placeholder {
 html[data-theme="light"] [class~="placeholder-gray-600"]::placeholder {
   color: #6b7280;
 }
+
+html[data-theme="light"] .presentation-hero {
+  border-color: #1f2937;
+  background-color: #030712;
+}
+
+html[data-theme="light"] .presentation-hero [class~="text-white"] {
+  color: #fff;
+}
+
+html[data-theme="light"] .presentation-hero [class~="hover:text-white"]:hover {
+  color: #fff;
+}
