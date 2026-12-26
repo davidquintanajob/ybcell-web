@@ -116,11 +116,65 @@ export const isOfficialSeller = (seller) => (
   seller?.is_oficial === 1
 )
 
+export const fetchProductContactDirectory = async (apiBaseUrl, fetcher) => {
+  const [categoriesResponse, sellersResponse] = await Promise.all([
+    fetcher(`${apiBaseUrl}/categorias`),
+    fetcher(`${apiBaseUrl}/vendedores?${new URLSearchParams({
+      is_oficial: 'true',
+      limit: '1000',
+      page: '1'
+    }).toString()}`)
+  ])
+  const categories = Array.isArray(categoriesResponse)
+    ? categoriesResponse
+    : categoriesResponse?.data
+  const sellers = Array.isArray(sellersResponse)
+    ? sellersResponse
+    : sellersResponse?.data
+
+  if (!Array.isArray(categories)) {
+    throw new Error('La respuesta de categorías para vendedores no tiene el formato esperado.')
+  }
+  if (!Array.isArray(sellers)) {
+    throw new Error('La respuesta de vendedores oficiales no tiene el formato esperado.')
+  }
+
+  return {
+    categories,
+    officialSellers: sellers.filter((seller) => (
+      isOfficialSeller(seller) && String(seller.num_telefono || '').trim()
+    ))
+  }
+}
+
 export const createProductContactResolver = () => {
   const fallbackSellerByProduct = new Map()
 
   return ({ product, sellerCode, sellerContext, categories = [], officialSellers = [], loading = false }) => {
-    if (!sellerCode || loading || !sellerContext) return null
+    if (loading) return null
+
+    const productKey = String(product.id ?? product.nombre)
+    if (!sellerCode) {
+      const cacheKey = `catalog:${productKey}`
+      if (fallbackSellerByProduct.has(cacheKey)) return fallbackSellerByProduct.get(cacheKey)
+
+      const candidates = officialSellers.filter((seller) => (
+        isOfficialSeller(seller) &&
+        String(seller.num_telefono || '').trim() &&
+        sellerHandlesProductCategories(product, seller, categories)
+      ))
+      const productHash = [...productKey].reduce(
+        (hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0,
+        0
+      )
+      const selectedSeller = candidates.length
+        ? candidates[productHash % candidates.length]
+        : null
+      fallbackSellerByProduct.set(cacheKey, selectedSeller)
+      return selectedSeller
+    }
+
+    if (!sellerContext) return null
     if (
       sellerHandlesProductCategories(product, sellerContext, categories) &&
       String(sellerContext.num_telefono || '').trim()
@@ -128,7 +182,6 @@ export const createProductContactResolver = () => {
       return sellerContext
     }
 
-    const productKey = String(product.id ?? product.nombre)
     const cacheKey = `${sellerCode}:${productKey}`
     if (fallbackSellerByProduct.has(cacheKey)) return fallbackSellerByProduct.get(cacheKey)
 

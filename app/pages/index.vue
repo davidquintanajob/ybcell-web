@@ -657,7 +657,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { mapCatalogProduct, normalizeCategory } from '~/utils/catalog-product'
-import { createProductContactResolver } from '~/utils/seller-category'
+import { createProductContactResolver, fetchProductContactDirectory } from '~/utils/seller-category'
 import { buildWhatsAppUrl } from '~/utils/whatsapp'
 
 usePageSeo({
@@ -667,6 +667,7 @@ usePageSeo({
 
 const config = useRuntimeConfig()
 const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
+const siteUrl = String(config.public.siteUrl || useRequestURL().origin).replace(/\/+$/, '')
 const apiOrigin = new URL(apiBaseUrl, useRequestURL()).origin
 const route = useRoute()
 useHead({
@@ -691,6 +692,7 @@ const loadMoreError = ref('')
 const loadMoreSentinel = ref(null)
 let productsObserver = null
 const categoryOptions = ref([])
+const categoryOptionsLoaded = ref(false)
 const loading = ref(true)
 const errorMsg = ref('')
 const offerErrorMsg = ref('')
@@ -727,6 +729,7 @@ let presentationTouchStartX = null
 let productImagesLoadTimer = null
 
 const loadCategories = async () => {
+  if (categoryOptionsLoaded.value) return
   categoryErrorMsg.value = ''
 
   try {
@@ -738,6 +741,7 @@ const loadCategories = async () => {
     categoryOptions.value = categoryList.filter((category) => (
       typeof category?.nombre === 'string' && category.nombre.trim()
     ))
+    categoryOptionsLoaded.value = true
   } catch (error) {
     console.error('Error cargando las categorías del catálogo:', error)
     categoryErrorMsg.value =
@@ -837,6 +841,27 @@ const [
   useAsyncData(`${initialProductsKey}:offers`, fetchAllOfferProducts),
   useAsyncData(`${initialProductsKey}:presentation-images`, fetchPresentationImages)
 ])
+
+if (!sellerCode.value) {
+  const {
+    data: initialContactDirectory,
+    error: initialContactDirectoryError
+  } = await useAsyncData(
+    'catalog-product-contact-directory',
+    () => fetchProductContactDirectory(apiBaseUrl, $fetch)
+  )
+
+  if (initialContactDirectoryError.value) {
+    console.error('Error cargando vendedores oficiales para consultas de productos:', initialContactDirectoryError.value)
+  } else if (initialContactDirectory.value) {
+    sellerCategories.value = initialContactDirectory.value.categories
+    officialSellers.value = initialContactDirectory.value.officialSellers
+    categoryOptions.value = initialContactDirectory.value.categories.filter((category) => (
+      typeof category?.nombre === 'string' && category.nombre.trim()
+    ))
+    categoryOptionsLoaded.value = true
+  }
+}
 
 if (initialProductsError.value) {
   console.error('Error cargando el catálogo:', initialProductsError.value)
@@ -1243,15 +1268,24 @@ const clearSubcategorySelection = () => {
 }
 
 const getWhatsAppUrl = (product) => {
-  const contactSeller = sellerCode.value ? getContactSellerForProduct(product) : null
+  const contactSeller = getContactSellerForProduct(product)
   if (sellerCode.value && !contactSeller) return ''
 
   const details = [
     `Hola, quisiera consultar por ${product.nombre}.`,
-    product.precioUSD,
-    product.precioCUP
+    `Precio CUP: ${product.precioCUP || 'No disponible'}`,
+    `Enlace: ${getProductUrl(product)}`
   ].filter(Boolean).join('\n')
   return buildWhatsAppUrl(contactSeller?.num_telefono, details)
+}
+
+const getProductUrl = (product) => {
+  const productUrl = new URL('/producto', `${siteUrl}/`)
+  if (product.id !== null && product.id !== undefined) {
+    productUrl.searchParams.set('id', String(product.id))
+  }
+  if (sellerCode.value) productUrl.searchParams.set('vendedor', sellerCode.value)
+  return productUrl.toString()
 }
 
 const getContactSellerForProduct = (product) => {

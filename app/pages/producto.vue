@@ -257,7 +257,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { mapCatalogProduct } from '~/utils/catalog-product'
 import { renderProductDescription } from '~/utils/product-description'
-import { createProductContactResolver } from '~/utils/seller-category'
+import { createProductContactResolver, fetchProductContactDirectory } from '~/utils/seller-category'
 import { buildWhatsAppUrl } from '~/utils/whatsapp'
 
 const route = useRoute()
@@ -318,6 +318,23 @@ if (initialProductError.value) {
     'No se pudo cargar el producto.'
 }
 
+if (!hasSellerContext.value) {
+  const {
+    data: initialContactDirectory,
+    error: initialContactDirectoryError
+  } = await useAsyncData(
+    'catalog-product-contact-directory',
+    () => fetchProductContactDirectory(apiBaseUrl, $fetch)
+  )
+
+  if (initialContactDirectoryError.value) {
+    console.error('Error cargando vendedores oficiales para consultas de productos:', initialContactDirectoryError.value)
+  } else if (initialContactDirectory.value) {
+    sellerCategories.value = initialContactDirectory.value.categories
+    officialSellers.value = initialContactDirectory.value.officialSellers
+  }
+}
+
 const productMetaTitle = computed(() => (
   producto.value ? `${producto.value.nombre} | YBcell` : 'Producto | YBcell'
 ))
@@ -376,16 +393,16 @@ const productImages = computed(() => {
 const getContactSellerForProduct = (product) => {
   return resolveProductContactSeller({
     product,
-    sellerCode: route.query.vendedor,
+    sellerCode: hasSellerContext.value ? route.query.vendedor : '',
     sellerContext: sellerContext.value,
     categories: sellerCategories.value,
     officialSellers: officialSellers.value,
-    loading: sellerContextLoading.value
+    loading: hasSellerContext.value && sellerContextLoading.value
   })
 }
 
 const contactSeller = computed(() => (
-  producto.value && hasSellerContext.value
+  producto.value
     ? getContactSellerForProduct(producto.value)
     : null
 ))
@@ -448,15 +465,26 @@ const closeImagePreview = () => {
 }
 
 const getWhatsAppUrl = (product) => {
-  const recipient = hasSellerContext.value ? contactSeller.value : null
+  const recipient = contactSeller.value
   if (hasSellerContext.value && !recipient) return ''
 
   const details = [
     `Hola, quisiera consultar por ${product.nombre}.`,
-    product.precioUSD,
-    product.precioCUP
+    `Precio CUP: ${product.precioCUP || 'No disponible'}`,
+    `Enlace: ${getProductUrl(product)}`
   ].filter(Boolean).join('\n')
   return buildWhatsAppUrl(recipient?.num_telefono, details)
+}
+
+const getProductUrl = (product) => {
+  const productUrl = new URL('/producto', `${siteUrl}/`)
+  if (product.id !== null && product.id !== undefined) {
+    productUrl.searchParams.set('id', String(product.id))
+  }
+  if (hasSellerContext.value) {
+    productUrl.searchParams.set('vendedor', String(route.query.vendedor))
+  }
+  return productUrl.toString()
 }
 
 const shareProduct = async () => {
