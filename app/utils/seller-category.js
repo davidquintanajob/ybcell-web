@@ -160,16 +160,20 @@ export const createProductContactResolver = () => {
 
       const candidates = officialSellers.filter((seller) => (
         isOfficialSeller(seller) &&
-        String(seller.num_telefono || '').trim() &&
+        String(seller.num_telefono || '').trim()
+      ))
+      const matchingCandidates = candidates.filter((seller) => (
         sellerHandlesProductCategories(product, seller, categories)
       ))
       const productHash = [...productKey].reduce(
         (hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0,
         0
       )
-      const selectedSeller = candidates.length
-        ? candidates[productHash % candidates.length]
-        : null
+      const selectedSeller = matchingCandidates.length
+        ? matchingCandidates[productHash % matchingCandidates.length]
+        : candidates.length
+          ? candidates[Math.floor(Math.random() * candidates.length)]
+          : null
       fallbackSellerByProduct.set(cacheKey, selectedSeller)
       return selectedSeller
     }
