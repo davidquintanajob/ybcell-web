@@ -2,7 +2,7 @@
 <template>
   <div class="container mx-auto px-2 py-3 md:px-4 md:py-6">
     <section
-      class="presentation-hero relative isolate mb-8 flex min-h-[min(78svh,52rem)] touch-pan-y flex-col overflow-hidden rounded-[2rem] border border-gray-800 bg-[#030712] shadow-[0_0_60px_rgba(74,222,128,0.12)] md:mb-10 md:min-h-[min(82svh,56rem)]"
+      class="presentation-hero relative isolate mb-8 flex min-h-[min(78svh,52rem)] touch-pan-y flex-col overflow-hidden rounded-[2rem] border border-gray-800 bg-[#030712] md:mb-10 md:min-h-[min(82svh,56rem)]"
       aria-label="Presentación de YBcell"
       @mouseenter="presentationCarouselPaused = true"
       @mouseleave="presentationCarouselPaused = false"
@@ -12,22 +12,16 @@
       @touchend.passive="handlePresentationTouchEnd"
       @touchcancel="presentationCarouselPaused = false"
     >
-      <div class="absolute inset-0 bg-gradient-to-br from-green-500/20 via-gray-950 to-blue-500/20">
+      <div class="absolute inset-0">
         <img
           v-if="presentationImagesReady && presentationImages.length"
           :src="presentationImages[presentationImageIndex]"
           :alt="`Imagen de presentación ${presentationImageIndex + 1}`"
-          class="h-full w-full object-cover object-[78%_center] opacity-85 sm:object-[76%_center] md:object-[72%_center]"
+          class="h-full w-full object-cover object-[78%_center] sm:object-[76%_center] md:object-[72%_center]"
           fetchpriority="high"
           decoding="async"
         />
       </div>
-      <div
-        class="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/55 to-gray-950/10"
-        style="-webkit-mask-image: linear-gradient(to right, black 0%, transparent 100%); mask-image: linear-gradient(to right, black 0%, transparent 100%);"
-      ></div>
-      <div class="absolute inset-0 bg-gradient-to-r from-gray-950/50 via-transparent to-transparent"></div>
-
       <div class="relative z-10 flex min-h-[inherit] flex-1 flex-col p-5 sm:p-8 md:p-10 lg:p-12">
         <nav class="hidden" aria-label="Accesos rápidos">
           <NuxtLink
@@ -60,27 +54,6 @@
             Ubicación
           </NuxtLink>
         </nav>
-
-        <div class="my-auto max-w-3xl py-8 sm:py-12">
-          <h1 class="text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
-            Catálogo
-            <span class="bg-gradient-to-r from-green-300 via-green-400 to-blue-400 bg-clip-text text-transparent">
-              YBcell
-            </span>
-          </h1>
-          <div class="mt-6 flex flex-wrap gap-3 sm:mt-8">
-            <button
-              type="button"
-              class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-green-400 px-6 py-3 font-bold text-gray-950 shadow-[0_0_24px_rgba(74,222,128,0.3)] transition-colors hover:bg-green-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950"
-              @click="scrollToCatalog"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6Zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6ZM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2Zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2Z" />
-              </svg>
-              Explorar catálogo
-            </button>
-          </div>
-        </div>
 
         <div class="flex min-h-10 items-end justify-between gap-4">
           <p
@@ -938,14 +911,6 @@ const handlePresentationTouchEnd = (event) => {
   presentationCarouselPaused.value = false
 
   if (Math.abs(swipeDistance) >= 40) movePresentationImage(swipeDistance < 0 ? 1 : -1)
-}
-
-const scrollToCatalog = () => {
-  const target = document.getElementById('ofertas') || document.getElementById('catalogo')
-  target?.scrollIntoView({
-    behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
-    block: 'start'
-  })
 }
 
 const refreshOfferProducts = async () => {
