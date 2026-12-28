@@ -13,7 +13,7 @@
     </div>
 
     <!-- Grid de Servicios -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8 max-w-6xl mx-auto">
       
       <!-- Servicio 1 -->
       <div class="group bg-gray-900 border border-gray-800 rounded-3xl overflow-hidden hover:border-green-500/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(74,222,128,0.15)]">
@@ -84,13 +84,30 @@
         </div>
       </div>
 
+      <!-- Servicio 5 -->
+      <div class="group bg-gray-900 border border-gray-800 rounded-3xl overflow-hidden hover:border-amber-500/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(245,158,11,0.15)]">
+        <div class="h-48 overflow-hidden relative">
+          <img src="https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?q=80&w=800&auto=format&fit=crop" alt="Técnico reparando un dispositivo electrónico" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+          <div class="absolute inset-0 bg-gradient-to-t from-gray-900 to-transparent"></div>
+        </div>
+        <div class="p-6 relative">
+          <div class="absolute -top-8 right-6 bg-amber-500 text-gray-950 p-3 rounded-xl shadow-lg">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.42 15.17l-5.3 5.3a2.1 2.1 0 01-2.97-2.97l5.3-5.3m2.97 2.97l5.3-5.3a2.1 2.1 0 00-2.97-2.97l-5.3 5.3m2.97 2.97L9.3 13.03m5.4-5.4l2.12-2.12a2.1 2.1 0 012.97 2.97l-2.12 2.12" />
+            </svg>
+          </div>
+          <h3 class="text-2xl font-bold text-white mb-2 mt-2">Reparación de Celulares</h3>
+          <p class="text-gray-400">Diagnosticamos y reparamos celulares con problemas de pantalla, batería, carga y otras fallas. Cuéntanos qué le sucede a tu equipo y te orientamos.</p>
+        </div>
+      </div>
+
     </div>
   </div>
 </template>
 
 <script setup>
 usePageSeo({
-  title: 'Venta, asesoría y configuración de celulares | YBcell',
-  description: 'Conoce los servicios de YBcell en Sancti Spíritus: venta de celulares y accesorios, asesoría personalizada y configuración de equipos.'
+  title: 'Venta, reparación y asesoría de celulares | YBcell',
+  description: 'Conoce los servicios de YBcell en Sancti Spíritus: venta y reparación de celulares, accesorios, asesoría personalizada y configuración de equipos.'
 })
 </script>

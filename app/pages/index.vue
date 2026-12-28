@@ -29,7 +29,7 @@
       <div class="absolute inset-0 bg-gradient-to-r from-gray-950/50 via-transparent to-transparent"></div>
 
       <div class="relative z-10 flex min-h-[inherit] flex-1 flex-col p-5 sm:p-8 md:p-10 lg:p-12">
-        <nav class="flex flex-wrap items-center gap-2 sm:gap-3" aria-label="Accesos rápidos">
+        <nav class="hidden" aria-label="Accesos rápidos">
           <NuxtLink
             to="/servicios"
             class="inline-flex min-h-10 items-center rounded-full border border-white/20 bg-gray-950/45 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:border-blue-300 hover:bg-blue-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
@@ -79,16 +79,6 @@
               </svg>
               Explorar catálogo
             </button>
-            <NuxtLink
-              to="/ubicacion"
-              class="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/5 px-6 py-3 font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="mr-2 h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-              Cómo llegar
-            </NuxtLink>
           </div>
         </div>
 
@@ -145,6 +135,38 @@
         </div>
       </div>
     </section>
+
+    <nav class="mb-8 grid grid-cols-3 gap-2 md:mb-10" aria-label="Accesos rápidos">
+      <NuxtLink
+        to="/servicios"
+        class="quick-nav-link quick-nav-link--services group flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-gray-700 bg-gray-900 px-1.5 py-2 text-[10px] font-semibold text-gray-200 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400 hover:bg-gray-800 hover:text-blue-200 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 sm:flex-row sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-blue-400 transition-transform group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31-.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 2.37-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543-.826-2.37 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <circle cx="12" cy="12" r="3" stroke-width="2" />
+        </svg>
+        <span class="whitespace-nowrap">Servicios</span>
+      </NuxtLink>
+      <NuxtLink
+        to="/quienes-somos"
+        class="quick-nav-link quick-nav-link--about group flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-gray-700 bg-gray-900 px-1.5 py-2 text-[10px] font-semibold text-gray-200 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-purple-400 hover:bg-gray-800 hover:text-purple-200 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 sm:flex-row sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-purple-400 transition-transform group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <span class="whitespace-nowrap">Quiénes somos</span>
+      </NuxtLink>
+      <NuxtLink
+        to="/ubicacion"
+        class="quick-nav-link quick-nav-link--location group flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-gray-700 bg-gray-900 px-1.5 py-2 text-[10px] font-semibold text-gray-200 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-green-400 hover:bg-gray-800 hover:text-green-200 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-green-300 sm:flex-row sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-green-400 transition-transform group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="whitespace-nowrap">Ubicación</span>
+      </NuxtLink>
+    </nav>
 
     <section
       v-if="productosEnOferta.length || offerErrorMsg"

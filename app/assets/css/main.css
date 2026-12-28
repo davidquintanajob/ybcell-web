@@ -151,3 +151,40 @@ html[data-theme="light"] .presentation-hero [class~="text-white"] {
 html[data-theme="light"] .presentation-hero [class~="hover:text-white"]:hover {
   color: #fff;
 }
+
+html[data-theme="light"] .quick-nav-link {
+  border-color: #d1d5db;
+  background-color: #fff;
+  color: #1f2937;
+}
+
+html[data-theme="light"] .quick-nav-link:hover {
+  background-color: #f3f4f6;
+}
+
+html[data-theme="light"] .quick-nav-link--services svg {
+  color: #1d4ed8;
+}
+
+html[data-theme="light"] .quick-nav-link--services:hover {
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+html[data-theme="light"] .quick-nav-link--about svg {
+  color: #7e22ce;
+}
+
+html[data-theme="light"] .quick-nav-link--about:hover {
+  border-color: #9333ea;
+  color: #7e22ce;
+}
+
+html[data-theme="light"] .quick-nav-link--location svg {
+  color: #15803d;
+}
+
+html[data-theme="light"] .quick-nav-link--location:hover {
+  border-color: #16a34a;
+  color: #15803d;
+}

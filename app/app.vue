@@ -14,16 +14,28 @@
             YBcell
           </span>
         </div>
-        <NuxtLink v-else to="/" class="flex items-center gap-3 group" @click="menuAbierto = false">
-          <img 
-            src="/logo.jpeg" 
-            alt="YBcell Logo" 
-            class="w-10 h-10 md:w-12 md:h-12 rounded-full border-2 border-green-500/50 group-hover:border-green-400 transition-colors object-cover"
-          />
-          <span class="text-xl md:text-2xl font-bold tracking-wider bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent">
-            YBcell
-          </span>
-        </NuxtLink>
+        <div v-else class="flex items-center gap-2 sm:gap-3">
+          <NuxtLink to="/" class="flex items-center gap-3 group" @click="menuAbierto = false">
+            <img 
+              src="/logo.jpeg" 
+              alt="YBcell Logo" 
+              class="w-10 h-10 md:w-12 md:h-12 rounded-full border-2 border-green-500/50 group-hover:border-green-400 transition-colors object-cover"
+            />
+            <span class="text-xl md:text-2xl font-bold tracking-wider bg-gradient-to-r from-green-400 to-blue-500 bg-clip-text text-transparent">
+              YBcell
+            </span>
+          </NuxtLink>
+          <NuxtLink
+            to="/#catalogo"
+            class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-green-500 px-2.5 py-2 text-xs font-semibold text-gray-950 transition-colors hover:bg-green-400 lg:hidden"
+            @click="menuAbierto = false"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2-2v-2z" />
+            </svg>
+            Catálogo
+          </NuxtLink>
+        </div>
 
         <!-- Navegación Desktop -->
         <nav class="hidden lg:flex gap-6 xl:gap-8 items-center">

@@ -1,6 +1,12 @@
 <!-- app/pages/quienes-somos.vue -->
 <template>
-  <div class="container mx-auto px-4 py-12 md:py-20">
+  <section class="relative isolate overflow-hidden">
+    <div
+      aria-hidden="true"
+      class="absolute inset-0 z-0 bg-cover bg-center"
+      style="background-image: linear-gradient(rgba(3, 7, 18, 0.88), rgba(3, 7, 18, 0.94)), url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=1920&auto=format&fit=crop')"
+    ></div>
+    <div class="container relative z-10 mx-auto px-4 py-12 md:py-20">
     <!-- Hero -->
     <div class="text-center mb-16 relative">
       <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-purple-500/20 blur-[100px] rounded-full"></div>
@@ -86,7 +92,8 @@
         <p class="text-gray-400 text-sm">Atención personalizada para guiarte en tu compra.</p>
       </div>
     </div>
-  </div>
+    </div>
+  </section>
 </template>
 
 <script setup>
